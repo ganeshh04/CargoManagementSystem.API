@@ -267,6 +267,45 @@ namespace CargoManagementSystem.API.Migrations
                     b.ToTable("ULDs");
                 });
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.Warehouse.Models.WarehouseCargo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CheckInTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DamageRemarks")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDamaged")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsScanned")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StorageLocation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.ToTable("WarehouseCargos");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Bookings.Models.Booking", b =>
                 {
                     b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
@@ -324,6 +363,17 @@ namespace CargoManagementSystem.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Flight");
+                });
+
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.Warehouse.Models.WarehouseCargo", b =>
+                {
+                    b.HasOne("CargoManagementSystem.API.Modules.Bookings.Models.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", b =>

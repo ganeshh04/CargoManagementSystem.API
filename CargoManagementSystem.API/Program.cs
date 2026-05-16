@@ -5,6 +5,7 @@ using CargoManagementSystem.API.Modules.CargoAllocation.Services;
 using CargoManagementSystem.API.Modules.CargoTracking.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
+using CargoManagementSystem.API.Modules.Warehouse.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<AircraftService>();
 builder.Services.AddScoped<ULDService>();
 builder.Services.AddScoped<CargoAllocationService>();
 builder.Services.AddScoped<CargoTrackingService>();
+builder.Services.AddScoped<WarehouseService>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>

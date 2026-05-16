@@ -3,6 +3,7 @@ using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.CargoTracking.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.ULDManagement.Models;
+using CargoManagementSystem.API.Modules.Warehouse.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Data
@@ -21,8 +22,8 @@ namespace CargoManagementSystem.API.Data
         public DbSet<Flight> Flights { get; set; }
         public DbSet<Aircraft> Aircrafts { get; set; }
         public DbSet<ULD> ULDs { get; set; }
-        public DbSet<CargoTrackings>CargoTrackings
-        { get; set; }
+        public DbSet<CargoTrackings>CargoTrackings{ get; set; }
+        public DbSet<WarehouseCargo>WarehouseCargos{ get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -72,7 +73,13 @@ namespace CargoManagementSystem.API.Data
                .Property(x => x.Status)
                .HasConversion<string>();
 
+            //CArgotracking
             modelBuilder.Entity<CargoTrackings>()
+                .Property(x => x.Status)
+                .HasConversion<string>();
+
+            //WarehouseCargo
+            modelBuilder.Entity<WarehouseCargo>()
                 .Property(x => x.Status)
                 .HasConversion<string>();
 
