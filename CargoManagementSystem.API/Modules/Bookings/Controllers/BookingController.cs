@@ -1,6 +1,5 @@
 ﻿using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Services;
-using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -26,9 +25,11 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         public async Task<IActionResult>
             Create(CreateBookingDto request)
         {
-            var userId = Guid.Parse(
-                User.FindFirstValue(
-                ClaimTypes.NameIdentifier));
+           
+
+            var userId = int.Parse(
+            User.FindFirst(
+        ClaimTypes.NameIdentifier)!.Value);
 
             var result =
                 await _bookingService

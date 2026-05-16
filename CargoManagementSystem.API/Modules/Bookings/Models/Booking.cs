@@ -1,4 +1,6 @@
 ﻿using CargoManagementSystem.API.Modules.Authentication.Models;
+using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.ULDManagement.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -6,7 +8,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
 {
     public class Booking
     {
-        public Guid Id { get; set; }
+        public int Id { get; set; }
 
         [Required]
         public string AWBNumber { get; set; } = string.Empty;
@@ -29,9 +31,17 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
             = DateTime.UtcNow;
 
         // Created by logged in user
-        public Guid UserId { get; set; }
+        public int? UserId { get; set; }
 
         [ForeignKey("UserId")]
         public User User { get; set; }
+
+        public int? FlightId { get; set; }
+
+        public Flight? Flight { get; set; }
+
+        public int? ULDId { get; set; }
+
+        public ULD? ULD { get; set; }
     }
 }

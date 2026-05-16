@@ -23,11 +23,9 @@
     <Folder Include="Controllers\" />
     <Folder Include="Modules\Authentication\Repositories\" />
     <Folder Include="Modules\Bookings\Repositories\" />
-    <Folder Include="Modules\Flights\" />
+    <Folder Include="Modules\FlightManagement\Repositories\" />
     <Folder Include="Modules\Notifications\" />
-    <Folder Include="Modules\Trackings\" />
     <Folder Include="Modules\Warehouses\" />
-    <Folder Include="Modules\ULDs\" />
     <Folder Include="Middleware\" />
     <Folder Include="Configurations\" />
     <Folder Include="Helpers\" />

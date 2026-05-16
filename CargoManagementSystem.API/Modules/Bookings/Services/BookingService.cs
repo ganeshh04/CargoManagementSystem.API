@@ -17,7 +17,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         public async Task<Booking> CreateBooking(
             CreateBookingDto request,
-            Guid userId)
+            int userId)
         {
             if (request.Weight > 1000)
             {
@@ -27,7 +27,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
             var booking = new Booking
             {
-                Id = Guid.NewGuid(),
+               
 
                 AWBNumber =
                     GenerateAWBNumber(),
@@ -45,6 +45,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     request.Weight,
 
                 UserId = userId
+
             };
 
             _context.Bookings.Add(booking);
@@ -56,10 +57,9 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         private string GenerateAWBNumber()
         {
-            return "AWB-" +
-                   DateTime.UtcNow.Ticks
-                   .ToString()
-                   .Substring(8);
+            Random random = new Random();
+
+            return $"176-{random.Next(10000000, 99999999)}";
         }
 
         public async Task<List<Booking>>

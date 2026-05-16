@@ -1,5 +1,8 @@
 ﻿using CargoManagementSystem.API.Modules.Authentication.Models;
 using CargoManagementSystem.API.Modules.Bookings.Models;
+using CargoManagementSystem.API.Modules.CargoTracking.Models;
+using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.ULDManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Data
@@ -15,7 +18,11 @@ namespace CargoManagementSystem.API.Data
         public DbSet<User> Users { get; set; }
 
         public DbSet<Booking> Bookings { get; set; }
-
+        public DbSet<Flight> Flights { get; set; }
+        public DbSet<Aircraft> Aircrafts { get; set; }
+        public DbSet<ULD> ULDs { get; set; }
+        public DbSet<CargoTrackings>CargoTrackings
+        { get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -34,7 +41,44 @@ namespace CargoManagementSystem.API.Data
                 .WithMany()
                 .HasForeignKey(x => x.UserId);
 
+            
+
+            modelBuilder.Entity<Booking>()
+                .HasOne(x => x.Flight)
+                .WithMany()
+                .HasForeignKey(x => x.FlightId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<Booking>()
+                .HasOne(x => x.ULD)
+                .WithMany()
+                .HasForeignKey(x => x.ULDId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+
+            modelBuilder.Entity<ULD>()
+                .HasOne(x => x.Flight)
+                .WithMany()
+                .HasForeignKey(x => x.FlightId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            //Flight
+            modelBuilder.Entity<Flight>()
+               .Property(x => x.Status)
+               .HasConversion<string>();
+
+            //ULD
+            modelBuilder.Entity<ULD>()
+               .Property(x => x.Status)
+               .HasConversion<string>();
+
+            modelBuilder.Entity<CargoTrackings>()
+                .Property(x => x.Status)
+                .HasConversion<string>();
+
             base.OnModelCreating(modelBuilder);
+
+          
         }
     }
 }

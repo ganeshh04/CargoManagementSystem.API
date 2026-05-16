@@ -1,10 +1,16 @@
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.Bookings.Services;
+using CargoManagementSystem.API.Modules.CargoAllocation.Services;
+using CargoManagementSystem.API.Modules.CargoTracking.Services;
+using CargoManagementSystem.API.Modules.FlightManagement.Services;
+using CargoManagementSystem.API.Modules.ULDManagement.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +21,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<FlightService>();
+builder.Services.AddScoped<AircraftService>();
+builder.Services.AddScoped<ULDService>();
+builder.Services.AddScoped<CargoAllocationService>();
+builder.Services.AddScoped<CargoTrackingService>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>
@@ -47,8 +58,11 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.Converters.Add(
-            new System.Text.Json.Serialization.JsonStringEnumConverter());
+        options.JsonSerializerOptions.ReferenceHandler =
+         ReferenceHandler.IgnoreCycles;
+
+         options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter());
     });
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
