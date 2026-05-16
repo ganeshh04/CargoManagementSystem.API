@@ -1,0 +1,6 @@
+@CargoManagementSystem.API_HostAddress = http://localhost:5171
+
+GET {{CargoManagementSystem.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
