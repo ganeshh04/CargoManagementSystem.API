@@ -43,5 +43,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
         public int? ULDId { get; set; }
 
         public ULD? ULD { get; set; }
+
+        public decimal ShippingCost { get; set; }
     }
 }

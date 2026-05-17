@@ -44,6 +44,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                 Weight =
                     request.Weight,
 
+                ShippingCost = request.ShippingCost,
+
                 UserId = userId
 
             };

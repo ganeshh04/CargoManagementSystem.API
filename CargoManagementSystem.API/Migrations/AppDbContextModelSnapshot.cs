@@ -22,6 +22,55 @@ namespace CargoManagementSystem.API.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.AWBManagement.Models.AWB", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AWBNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConsigneeAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConsigneeName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConsigneePhone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ShipperAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShipperName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShipperPhone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.ToTable("AWBs");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Authentication.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -105,6 +154,9 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<string>("Origin")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ShippingCost")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ULDId")
                         .HasColumnType("int");
@@ -304,6 +356,17 @@ namespace CargoManagementSystem.API.Migrations
                     b.HasIndex("BookingId");
 
                     b.ToTable("WarehouseCargos");
+                });
+
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.AWBManagement.Models.AWB", b =>
+                {
+                    b.HasOne("CargoManagementSystem.API.Modules.Bookings.Models.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Bookings.Models.Booking", b =>

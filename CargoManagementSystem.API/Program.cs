@@ -1,8 +1,10 @@
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Authentication.Services;
+using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using CargoManagementSystem.API.Modules.CargoAllocation.Services;
 using CargoManagementSystem.API.Modules.CargoTracking.Services;
+using CargoManagementSystem.API.Modules.Dashboard.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
@@ -28,6 +30,9 @@ builder.Services.AddScoped<ULDService>();
 builder.Services.AddScoped<CargoAllocationService>();
 builder.Services.AddScoped<CargoTrackingService>();
 builder.Services.AddScoped<WarehouseService>();
+builder.Services.AddScoped<AWBService>();
+builder.Services.AddScoped<AWBPdfService>();
+builder.Services.AddScoped<DashboardService>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>

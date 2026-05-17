@@ -1,4 +1,5 @@
 ﻿using CargoManagementSystem.API.Modules.Authentication.Models;
+using CargoManagementSystem.API.Modules.AWBManagement.Models;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.CargoTracking.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
@@ -24,6 +25,7 @@ namespace CargoManagementSystem.API.Data
         public DbSet<ULD> ULDs { get; set; }
         public DbSet<CargoTrackings>CargoTrackings{ get; set; }
         public DbSet<WarehouseCargo>WarehouseCargos{ get; set; }
+        public DbSet<AWB> AWBs { get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
