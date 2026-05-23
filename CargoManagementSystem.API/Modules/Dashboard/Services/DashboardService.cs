@@ -85,7 +85,7 @@ namespace CargoManagementSystem.API.Modules.Dashboard.Services
                 await _context.Bookings
 
                 .GroupBy(
-                x => x.BookingStatus)
+                x => x.BookingStatus)  
 
                 .Select(x => new
                 {

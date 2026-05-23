@@ -1,5 +1,7 @@
 ﻿using CargoManagementSystem.API.Modules.Authentication.Models;
+using CargoManagementSystem.API.Modules.CustomerManagement.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.PricingManagement.Models;
 using CargoManagementSystem.API.Modules.ULDManagement.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -45,5 +47,12 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
         public ULD? ULD { get; set; }
 
         public decimal ShippingCost { get; set; }
+
+        public int? CustomerId { get; set; }
+
+        [ForeignKey(nameof(CustomerId))]
+        public Customer Customer { get; set; }
+
+        public Pricing? Pricing { get; set; }
     }
 }

@@ -80,5 +80,31 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Services
             10000000,
             99999999);
         }
+
+        public async Task<string>
+UpdateStatus(
+UpdateAWBStatusDto request)
+        {
+            var awb =
+            await _context.AWBs
+            .FirstOrDefaultAsync(
+            x => x.Id ==
+            request.AWBId);
+
+            if (awb == null)
+                return "AWB not found";
+
+            awb.Status =
+                request.Status;
+
+            awb.LastUpdatedTime =
+                DateTime.UtcNow;
+
+            await _context
+            .SaveChangesAsync();
+
+            return
+            "AWB Updated";
+        }
     }
 }

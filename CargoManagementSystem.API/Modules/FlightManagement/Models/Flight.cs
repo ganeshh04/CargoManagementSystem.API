@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using CargoManagementSystem.API.Modules.AircraftMaster.Models;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 
 namespace CargoManagementSystem.API.Modules.FlightManagement.Models

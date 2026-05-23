@@ -35,6 +35,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                 CustomerName =
                     request.CustomerName,
 
+                   
+
                 Origin =
                     request.Origin,
 
@@ -47,6 +49,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                 ShippingCost = request.ShippingCost,
 
                 UserId = userId
+
 
             };
 

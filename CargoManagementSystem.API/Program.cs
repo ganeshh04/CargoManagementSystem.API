@@ -1,21 +1,39 @@
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.AircraftMaster.Services;
+using CargoManagementSystem.API.Modules.AirportMaster.Services;
 using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
+using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
 using CargoManagementSystem.API.Modules.Bookings.Services;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services;
 using CargoManagementSystem.API.Modules.CargoAllocation.Services;
 using CargoManagementSystem.API.Modules.CargoTracking.Services;
+using CargoManagementSystem.API.Modules.CustomerManagement.Services;
+using CargoManagementSystem.API.Modules.DangerousGoods.Services;
 using CargoManagementSystem.API.Modules.Dashboard.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
+using CargoManagementSystem.API.Modules.FlightPlanner.Services;
+using CargoManagementSystem.API.Modules.Notifications.Services;
+using CargoManagementSystem.API.Modules.PricingManagement.Services;
+using CargoManagementSystem.API.Modules.RevenueManagement.Services;
+using CargoManagementSystem.API.Modules.RouteManagement.Services;
+using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Services;
+using CargoManagementSystem.API.Modules.SpecialCargoManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
+using CargoManagementSystem.API.Modules.WeightBalance.Services;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 // Add services to the container.
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -25,7 +43,6 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<FlightService>();
-builder.Services.AddScoped<AircraftService>();
 builder.Services.AddScoped<ULDService>();
 builder.Services.AddScoped<CargoAllocationService>();
 builder.Services.AddScoped<CargoTrackingService>();
@@ -33,6 +50,30 @@ builder.Services.AddScoped<WarehouseService>();
 builder.Services.AddScoped<AWBService>();
 builder.Services.AddScoped<AWBPdfService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<FlightPlannerService>();
+builder.Services.AddScoped<WeightBalanceService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<AircraftService>();
+builder.Services.AddScoped<RouteService>();
+builder.Services.AddScoped<AirportService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<ShipperConsigneeService>();
+builder.Services.AddScoped<CargoAcceptanceService>();
+builder.Services.AddScoped<DangerousGoodsService>();
+builder.Services.AddScoped<SpecialCargoService>();
+builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<RevenueService>();
+builder.Services.AddHangfire(config =>
+config.UseSqlServerStorage(
+builder.Configuration
+.GetConnectionString(
+"DefaultConnection")));
+
+builder.Services
+.AddHangfireServer();
+
+builder.Services
+.AddScoped<BackgroundJobService>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>
@@ -120,10 +161,39 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
+app.UseHangfireDashboard("/hangfire");
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+
+app.UseHangfireDashboard();
+
+RecurringJob.AddOrUpdate
+<BackgroundJobService>("expire-bookings",
+x => x
+.ExpirePendingBookings(),
+
+Cron.Hourly);
+
+
+RecurringJob.AddOrUpdate
+<BackgroundJobService>(
+"daily-report",
+
+x => x
+.SendDailyReport(),
+
+Cron.Daily);
+
+
+RecurringJob.AddOrUpdate
+<BackgroundJobService>(
+"awb-update",
+
+x => x
+.UpdateAWBDelivered(),
+
+Cron.Hourly);
 app.Run();

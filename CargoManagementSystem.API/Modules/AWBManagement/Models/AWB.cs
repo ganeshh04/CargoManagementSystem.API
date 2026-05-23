@@ -37,5 +37,13 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Models
 
         public DateTime CreatedDate { get; set; }
             = DateTime.UtcNow;
+
+        public AWBStatus Status { get; set; }
+    = AWBStatus.Created;
+      
+
+        public DateTime LastUpdatedTime
+        { get; set; }
+            = DateTime.UtcNow;
     }
 }

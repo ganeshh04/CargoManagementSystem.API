@@ -1,4 +1,5 @@
 ﻿using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.WeightBalance.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -29,5 +30,10 @@ namespace CargoManagementSystem.API.Modules.ULDManagement.Models
 
         [ForeignKey(nameof(FlightId))]
         public Flight? Flight { get; set; }
+
+        public int? AircraftZoneId { get; set; }
+
+        [ForeignKey(nameof(AircraftZoneId))]
+        public AircraftZone AircraftZone { get; set; }
     }
 }

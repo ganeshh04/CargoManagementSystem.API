@@ -1,10 +1,23 @@
-﻿using CargoManagementSystem.API.Modules.Authentication.Models;
+﻿using CargoManagementSystem.API.Modules.AircraftMaster.Models;
+using CargoManagementSystem.API.Modules.AirportMaster.Models;
+using CargoManagementSystem.API.Modules.Authentication.Models;
 using CargoManagementSystem.API.Modules.AWBManagement.Models;
 using CargoManagementSystem.API.Modules.Bookings.Models;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models;
 using CargoManagementSystem.API.Modules.CargoTracking.Models;
+using CargoManagementSystem.API.Modules.CustomerManagement.Models;
+using CargoManagementSystem.API.Modules.DangerousGoods.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.FlightPlanner.Models;
+using CargoManagementSystem.API.Modules.Notifications.Models;
+using CargoManagementSystem.API.Modules.PricingManagement.Models;
+using CargoManagementSystem.API.Modules.RouteManagement.Models;
+using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Models;
+using CargoManagementSystem.API.Modules.SpecialCargoManagement.Models;
 using CargoManagementSystem.API.Modules.ULDManagement.Models;
 using CargoManagementSystem.API.Modules.Warehouse.Models;
+using CargoManagementSystem.API.Modules.WeightBalance.Models;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Data
@@ -18,14 +31,24 @@ namespace CargoManagementSystem.API.Data
         }
 
         public DbSet<User> Users { get; set; }
-
         public DbSet<Booking> Bookings { get; set; }
         public DbSet<Flight> Flights { get; set; }
-        public DbSet<Aircraft> Aircrafts { get; set; }
         public DbSet<ULD> ULDs { get; set; }
         public DbSet<CargoTrackings>CargoTrackings{ get; set; }
         public DbSet<WarehouseCargo>WarehouseCargos{ get; set; }
         public DbSet<AWB> AWBs { get; set; }
+        public DbSet<FlightPlan>FlightPlans{ get; set; }
+        public DbSet<AircraftZone>AircraftZones{ get; set; }
+        public DbSet<Notification>Notifications{ get; set; }
+        public DbSet<Aircraft>Aircrafts{ get; set; }
+        public DbSet<CargoRoute>CargoRoutes { get; set; }
+        public DbSet<Airport>Airports{ get; set; }
+        public DbSet<Customer>Customers{ get; set; }
+        public DbSet<ShipperConsignee>ShipperConsignees{ get; set; }
+        public DbSet<CargoAcceptance>CargoAcceptances{ get; set; }
+        public DbSet<DangerousGood>DangerousGoods{ get; set; }
+        public DbSet<SpecialCargo>SpecialCargos{ get; set; }
+        public DbSet<Pricing>Pricings{ get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -58,6 +81,12 @@ namespace CargoManagementSystem.API.Data
                 .HasForeignKey(x => x.ULDId)
                 .OnDelete(DeleteBehavior.NoAction);
 
+            modelBuilder.Entity<Booking>()
+                .HasOne(x => x.Customer)
+                .WithMany(x => x.Bookings)
+                .HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
 
             modelBuilder.Entity<ULD>()
                 .HasOne(x => x.Flight)
@@ -85,6 +114,27 @@ namespace CargoManagementSystem.API.Data
                 .Property(x => x.Status)
                 .HasConversion<string>();
 
+            modelBuilder.Entity<AWB>()
+                .Property(x => x.Status)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<CargoAcceptance>()
+                .Property(x => x.Status)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<DangerousGood>()
+                .Property(x => x.Classification)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<SpecialCargo>()
+                .Property(x => x.CargoType)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<Booking>()
+                .HasOne(x => x.Pricing)
+                .WithOne(x => x.Booking)
+                .HasForeignKey<Pricing>(
+        x => x.BookingId);
             base.OnModelCreating(modelBuilder);
 
           

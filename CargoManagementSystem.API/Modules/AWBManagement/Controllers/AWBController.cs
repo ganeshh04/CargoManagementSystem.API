@@ -52,5 +52,15 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Controllers
                 "application/pdf",
                 $"AWB-{awb.AWBNumber}.pdf");
         }
+
+        [HttpPut("status")]
+
+                public async Task<IActionResult>UpdateStatus(UpdateAWBStatusDto request)
+                {
+                    return Ok(
+                    await _service
+                    .UpdateStatus(
+                        request));
+                }
     }
 }   

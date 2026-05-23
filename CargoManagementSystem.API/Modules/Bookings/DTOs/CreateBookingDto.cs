@@ -3,6 +3,7 @@
     public class CreateBookingDto
     {
         public string CustomerName { get; set; }
+        public int CustomerId { get; set; }
 
         public string Origin { get; set; }
 
