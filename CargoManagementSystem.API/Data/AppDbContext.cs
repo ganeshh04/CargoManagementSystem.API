@@ -1,4 +1,5 @@
-﻿using CargoManagementSystem.API.Modules.AircraftMaster.Models;
+﻿using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models;
+using CargoManagementSystem.API.Modules.AircraftMaster.Models;
 using CargoManagementSystem.API.Modules.AirportMaster.Models;
 using CargoManagementSystem.API.Modules.Authentication.Models;
 using CargoManagementSystem.API.Modules.AWBManagement.Models;
@@ -11,13 +12,15 @@ using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.FlightPlanner.Models;
 using CargoManagementSystem.API.Modules.InvoiceManagement.Models;
 using CargoManagementSystem.API.Modules.Notifications.Models;
+using CargoManagementSystem.API.Modules.PaymentManagement.Models;
 using CargoManagementSystem.API.Modules.PricingManagement.Models;
 using CargoManagementSystem.API.Modules.RouteManagement.Models;
 using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Models;
 using CargoManagementSystem.API.Modules.SpecialCargoManagement.Models;
 using CargoManagementSystem.API.Modules.ULDManagement.Models;
+using CargoManagementSystem.API.Modules.ULDPositionAssignment.Models;
 using CargoManagementSystem.API.Modules.Warehouse.Models;
-using CargoManagementSystem.API.Modules.WeightBalance.Models;
+using CargoManagementSystem.API.Modules.WeightBalanceManagement.Models;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -39,7 +42,6 @@ namespace CargoManagementSystem.API.Data
         public DbSet<WarehouseCargo>WarehouseCargos{ get; set; }
         public DbSet<AWB> AWBs { get; set; }
         public DbSet<FlightPlan>FlightPlans{ get; set; }
-        public DbSet<AircraftZone>AircraftZones{ get; set; }
         public DbSet<Notification>Notifications{ get; set; }
         public DbSet<Aircraft>Aircrafts{ get; set; }
         public DbSet<CargoRoute>CargoRoutes { get; set; }
@@ -51,6 +53,10 @@ namespace CargoManagementSystem.API.Data
         public DbSet<SpecialCargo>SpecialCargos{ get; set; }
         public DbSet<Pricing>Pricings{ get; set; }
         public DbSet<Invoice>Invoices{ get; set; }
+        public DbSet<Payment>Payments { get; set; }
+        public DbSet<AircraftLoadingZone>AircraftLoadingZones { get; set; }
+        public DbSet<WeightBalance>WeightBalances { get; set; }
+        public DbSet<ULDPosition>ULDPositions { get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -140,6 +146,16 @@ namespace CargoManagementSystem.API.Data
             modelBuilder.Entity<Invoice>()
                 .Property(x => x.Status)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<Payment>()
+                .Property(x => x.Method)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<ULDPosition>()
+                .Property(
+                x => x.Position)
+                .HasConversion<string>();
+
 
 
             base.OnModelCreating(modelBuilder);

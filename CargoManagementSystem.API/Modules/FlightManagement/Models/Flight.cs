@@ -1,7 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using CargoManagementSystem.API.Modules.AircraftMaster.Models;
+﻿using CargoManagementSystem.API.Modules.AircraftMaster.Models;
 using CargoManagementSystem.API.Modules.Bookings.Models;
+using CargoManagementSystem.API.Modules.ULDManagement.Models;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CargoManagementSystem.API.Modules.FlightManagement.Models
 {
@@ -35,5 +36,7 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.Models
         public ICollection<Booking> Bookings
         { get; set; } = new List<Booking>();
         public decimal RemainingCapacity { get; set; }
+
+        public ICollection<ULD> ULDs { get; set; } = new List<ULD>();
     }
 }

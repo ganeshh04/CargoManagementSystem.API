@@ -1,4 +1,4 @@
-﻿namespace CargoManagementSystem.API.Modules.WeightBalance.DTOs
+﻿namespace CargoManagementSystem.API.Modules.WeightBalanceManagement.DTOs
 {
     public class BalanceResultDto
     {

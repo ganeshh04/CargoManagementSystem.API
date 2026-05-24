@@ -1,4 +1,5 @@
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Services;
 using CargoManagementSystem.API.Modules.AircraftMaster.Services;
 using CargoManagementSystem.API.Modules.AirportMaster.Services;
 using CargoManagementSystem.API.Modules.Authentication.Services;
@@ -15,6 +16,7 @@ using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.FlightPlanner.Services;
 using CargoManagementSystem.API.Modules.InvoiceManagement.Services;
 using CargoManagementSystem.API.Modules.Notifications.Services;
+using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
 using CargoManagementSystem.API.Modules.RouteManagement.Services;
@@ -22,7 +24,7 @@ using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Services;
 using CargoManagementSystem.API.Modules.SpecialCargoManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
-using CargoManagementSystem.API.Modules.WeightBalance.Services;
+using CargoManagementSystem.API.Modules.WeightBalanceManagement.Services;
 using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +67,9 @@ builder.Services.AddScoped<SpecialCargoService>();
 builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<AircraftLoadingZoneService>();
+builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddHangfire(config =>
 config.UseSqlServerStorage(
 builder.Configuration

@@ -22,14 +22,17 @@ namespace CargoManagementSystem.API.Modules.ULDManagement.Services
             {
                
 
-                ULDNumber =
-                    request.ULDNumber,
+                ULDNumber = request.ULDNumber,
 
-                ULDType =
-                    request.ULDType,
+                ULDType = request.ULDType,
 
-                MaxWeight =
-                    request.MaxWeight
+                MaxWeight = request.MaxWeight,
+
+                FlightId = request.FlightId,               
+
+                CurrentWeight = 0,
+                Status = ULDStatus.Available
+
             };
 
             _context.ULDs.Add(uld);

@@ -78,6 +78,33 @@ namespace CargoManagementSystem.API.Migrations
                     b.ToTable("AWBs");
                 });
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models.AircraftLoadingZone", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CurrentWeight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("FlightId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MaxWeight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Zone")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlightId");
+
+                    b.ToTable("AircraftLoadingZones");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.AircraftMaster.Models.Aircraft", b =>
                 {
                     b.Property<int>("Id")
@@ -576,6 +603,38 @@ namespace CargoManagementSystem.API.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.PaymentManagement.Models.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransactionId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("Payments");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.PricingManagement.Models.Pricing", b =>
                 {
                     b.Property<int>("Id")
@@ -746,13 +805,16 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("AircraftZoneId")
+                    b.Property<int?>("AircraftLoadingZoneId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("CurrentWeight")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("FlightId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FlightId1")
                         .HasColumnType("int");
 
                     b.Property<decimal>("MaxWeight")
@@ -772,11 +834,41 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AircraftZoneId");
+                    b.HasIndex("AircraftLoadingZoneId");
 
                     b.HasIndex("FlightId");
 
+                    b.HasIndex("FlightId1");
+
                     b.ToTable("ULDs");
+                });
+
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.ULDPositionAssignment.Models.ULDPosition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsOccupied")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaxWeight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ULDId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ULDId");
+
+                    b.ToTable("ULDPositions");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Warehouse.Models.WarehouseCargo", b =>
@@ -818,7 +910,7 @@ namespace CargoManagementSystem.API.Migrations
                     b.ToTable("WarehouseCargos");
                 });
 
-            modelBuilder.Entity("CargoManagementSystem.API.Modules.WeightBalance.Models.AircraftZone", b =>
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.WeightBalanceManagement.Models.WeightBalance", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -826,24 +918,35 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("CurrentWeight")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("FlightId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("MaxWeight")
+                    b.Property<bool>("FlightReady")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBalanced")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("TotalWeight")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("ZoneName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<decimal>("ZoneAWeight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ZoneBWeight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ZoneCWeight")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("FlightId");
 
-                    b.ToTable("AircraftZones");
+                    b.ToTable("WeightBalances");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.AWBManagement.Models.AWB", b =>
@@ -855,6 +958,17 @@ namespace CargoManagementSystem.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models.AircraftLoadingZone", b =>
+                {
+                    b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
+                        .WithMany()
+                        .HasForeignKey("FlightId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flight");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Bookings.Models.Booking", b =>
@@ -957,6 +1071,17 @@ namespace CargoManagementSystem.API.Migrations
                     b.Navigation("Booking");
                 });
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.PaymentManagement.Models.Payment", b =>
+                {
+                    b.HasOne("CargoManagementSystem.API.Modules.InvoiceManagement.Models.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.PricingManagement.Models.Pricing", b =>
                 {
                     b.HasOne("CargoManagementSystem.API.Modules.Bookings.Models.Booking", "Booking")
@@ -992,18 +1117,31 @@ namespace CargoManagementSystem.API.Migrations
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.ULDManagement.Models.ULD", b =>
                 {
-                    b.HasOne("CargoManagementSystem.API.Modules.WeightBalance.Models.AircraftZone", "AircraftZone")
+                    b.HasOne("CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models.AircraftLoadingZone", "AircraftLoadingZones")
                         .WithMany()
-                        .HasForeignKey("AircraftZoneId");
+                        .HasForeignKey("AircraftLoadingZoneId");
 
                     b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
                         .WithMany()
                         .HasForeignKey("FlightId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.Navigation("AircraftZone");
+                    b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", null)
+                        .WithMany("ULDs")
+                        .HasForeignKey("FlightId1");
+
+                    b.Navigation("AircraftLoadingZones");
 
                     b.Navigation("Flight");
+                });
+
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.ULDPositionAssignment.Models.ULDPosition", b =>
+                {
+                    b.HasOne("CargoManagementSystem.API.Modules.ULDManagement.Models.ULD", "ULD")
+                        .WithMany()
+                        .HasForeignKey("ULDId");
+
+                    b.Navigation("ULD");
                 });
 
             modelBuilder.Entity("CargoManagementSystem.API.Modules.Warehouse.Models.WarehouseCargo", b =>
@@ -1017,7 +1155,7 @@ namespace CargoManagementSystem.API.Migrations
                     b.Navigation("Booking");
                 });
 
-            modelBuilder.Entity("CargoManagementSystem.API.Modules.WeightBalance.Models.AircraftZone", b =>
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.WeightBalanceManagement.Models.WeightBalance", b =>
                 {
                     b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
                         .WithMany()
@@ -1041,6 +1179,8 @@ namespace CargoManagementSystem.API.Migrations
             modelBuilder.Entity("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("ULDs");
                 });
 #pragma warning restore 612, 618
         }
