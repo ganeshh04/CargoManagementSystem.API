@@ -13,6 +13,7 @@ using CargoManagementSystem.API.Modules.DangerousGoods.Services;
 using CargoManagementSystem.API.Modules.Dashboard.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.FlightPlanner.Services;
+using CargoManagementSystem.API.Modules.InvoiceManagement.Services;
 using CargoManagementSystem.API.Modules.Notifications.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
@@ -63,6 +64,7 @@ builder.Services.AddScoped<DangerousGoodsService>();
 builder.Services.AddScoped<SpecialCargoService>();
 builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<RevenueService>();
+builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddHangfire(config =>
 config.UseSqlServerStorage(
 builder.Configuration
@@ -155,6 +157,9 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+QuestPDF.Settings.License =
+QuestPDF.Infrastructure
+.LicenseType.Community;
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

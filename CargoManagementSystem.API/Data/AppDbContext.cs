@@ -9,6 +9,7 @@ using CargoManagementSystem.API.Modules.CustomerManagement.Models;
 using CargoManagementSystem.API.Modules.DangerousGoods.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.FlightPlanner.Models;
+using CargoManagementSystem.API.Modules.InvoiceManagement.Models;
 using CargoManagementSystem.API.Modules.Notifications.Models;
 using CargoManagementSystem.API.Modules.PricingManagement.Models;
 using CargoManagementSystem.API.Modules.RouteManagement.Models;
@@ -49,6 +50,7 @@ namespace CargoManagementSystem.API.Data
         public DbSet<DangerousGood>DangerousGoods{ get; set; }
         public DbSet<SpecialCargo>SpecialCargos{ get; set; }
         public DbSet<Pricing>Pricings{ get; set; }
+        public DbSet<Invoice>Invoices{ get; set; }
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
@@ -133,8 +135,13 @@ namespace CargoManagementSystem.API.Data
             modelBuilder.Entity<Booking>()
                 .HasOne(x => x.Pricing)
                 .WithOne(x => x.Booking)
-                .HasForeignKey<Pricing>(
-        x => x.BookingId);
+                .HasForeignKey<Pricing>(x => x.BookingId);
+
+            modelBuilder.Entity<Invoice>()
+                .Property(x => x.Status)
+                .HasConversion<string>();
+
+
             base.OnModelCreating(modelBuilder);
 
           
