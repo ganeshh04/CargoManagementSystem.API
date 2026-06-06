@@ -735,11 +735,28 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal>("BaseRate")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CalculatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("FuelPercentage")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("FuelSurcharge")
                         .HasColumnType("decimal(18,2)");
@@ -747,7 +764,13 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<decimal>("RatePerKg")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("SecurityCharge")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("Tax")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxPercentage")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("TotalAmount")
