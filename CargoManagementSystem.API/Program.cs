@@ -27,6 +27,7 @@ using CargoManagementSystem.API.Modules.PricingManagement.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
 using CargoManagementSystem.API.Modules.RouteManagement.Repository;
 using CargoManagementSystem.API.Modules.RouteManagement.Services;
+using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Repository;
 using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Services;
 using CargoManagementSystem.API.Modules.SpecialCargoManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Repository;
@@ -62,6 +63,7 @@ builder.Services.AddScoped<FlightService>();
 builder.Services.AddScoped<ULDPositionService>();
 builder.Services.AddScoped<ULDService>();
 builder.Services.AddScoped<AircraftLoadingZoneService>();
+builder.Services.AddScoped<ShipperConsigneeService>();
 
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<CargoAllocationService>();
@@ -74,7 +76,6 @@ builder.Services.AddScoped<FlightPlannerService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CustomerService>();
-builder.Services.AddScoped<ShipperConsigneeService>();
 builder.Services.AddScoped<CargoAcceptanceService>();
 builder.Services.AddScoped<DangerousGoodsService>();
 builder.Services.AddScoped<SpecialCargoService>();
@@ -104,6 +105,7 @@ builder.Services.AddScoped<IFlightRepository, FlightRepository>();
 builder.Services.AddScoped<IULDPositionRepository, ULDPositionRepository>();
 builder.Services.AddScoped<IULDRepository, ULDRepository>();
 builder.Services.AddScoped<ILoadingZoneRepository, LoadingZoneRepository>();
+builder.Services.AddScoped<IShipperConsigneeRepository, ShipperConsigneeRepository>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>
