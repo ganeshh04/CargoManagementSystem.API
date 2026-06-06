@@ -5,8 +5,9 @@
         Scheduled,
         Boarding,
         Departed,
-        Delayed,
+        InFlight,
         Arrived,
+        Delayed,
         Cancelled
     }
 }

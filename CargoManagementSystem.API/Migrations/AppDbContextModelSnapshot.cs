@@ -86,6 +86,9 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("CurrentWeight")
                         .HasColumnType("decimal(18,2)");
 
@@ -98,9 +101,15 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<int>("Zone")
                         .HasColumnType("int");
 
+                    b.Property<string>("ZoneName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("FlightId");
+                    b.HasIndex("FlightId", "Zone")
+                        .IsUnique();
 
                     b.ToTable("AircraftLoadingZones");
                 });
@@ -115,7 +124,8 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<string>("AircraftType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal>("CargoCapacity")
                         .HasColumnType("decimal(18,2)");
@@ -124,8 +134,15 @@ namespace CargoManagementSystem.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("Height")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("IATACode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -133,17 +150,34 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<decimal>("Length")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Manufacturer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("MaxPayload")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("MaxTakeoffWeight")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("RegistrationNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ULDPositions")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("Width")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("YearManufactured")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("RegistrationNumber")
+                        .IsUnique();
 
                     b.ToTable("Aircrafts");
                 });
@@ -158,28 +192,61 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<string>("AirportCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("AirportName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("City")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Country")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("HasCargoFacility")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ICAOCode")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("UTCOffset")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AirportCode")
+                        .IsUnique();
 
                     b.ToTable("Airports");
                 });
@@ -247,14 +314,21 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<DateTime>("BookingDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("BookingStatus")
-                        .HasColumnType("int");
+                    b.Property<string>("BookingStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CargoType")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("CustomerId")
                         .HasColumnType("int");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Destination")
@@ -264,12 +338,12 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<int?>("FlightId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("FlightId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("Origin")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Pieces")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("ShippingCost")
                         .HasColumnType("decimal(18,2)");
@@ -288,8 +362,6 @@ namespace CargoManagementSystem.API.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("FlightId");
-
-                    b.HasIndex("FlightId1");
 
                     b.HasIndex("ULDId");
 
@@ -391,6 +463,9 @@ namespace CargoManagementSystem.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("CreditLimit")
                         .HasColumnType("decimal(18,2)");
 
@@ -403,11 +478,16 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CustomerType")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -417,6 +497,9 @@ namespace CargoManagementSystem.API.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.ToTable("Customers");
                 });
@@ -475,20 +558,26 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<DateTime>("ArrivalTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("DepartureTime")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Destination")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("FlightNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Origin")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<decimal>("RemainingCapacity")
                         .HasColumnType("decimal(18,2)");
@@ -500,6 +589,9 @@ namespace CargoManagementSystem.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AircraftId");
+
+                    b.HasIndex("FlightNumber", "DepartureTime")
+                        .IsUnique();
 
                     b.ToTable("Flights");
                 });
@@ -680,12 +772,22 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal>("BaseRatePerKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Destination")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<decimal>("DistanceKm")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("EstimatedDurationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<string>("FlightPath")
                         .IsRequired()
@@ -696,15 +798,21 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<string>("Origin")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<int>("Stops")
+                        .HasColumnType("int");
 
                     b.Property<string>("TransitRoute1")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("TransitRoute2")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.HasKey("Id");
 
@@ -808,13 +916,13 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<int?>("AircraftLoadingZoneId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("CurrentWeight")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("FlightId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("FlightId1")
                         .HasColumnType("int");
 
                     b.Property<decimal>("MaxWeight")
@@ -826,19 +934,19 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<string>("ULDNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ULDType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AircraftLoadingZoneId");
 
                     b.HasIndex("FlightId");
-
-                    b.HasIndex("FlightId1");
 
                     b.ToTable("ULDs");
                 });
@@ -851,6 +959,15 @@ namespace CargoManagementSystem.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AircraftId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsOccupied")
                         .HasColumnType("bit");
 
@@ -860,6 +977,11 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<string>("Position")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PositionCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int?>("ULDId")
                         .HasColumnType("int");
@@ -979,13 +1101,9 @@ namespace CargoManagementSystem.API.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
-                        .WithMany()
+                        .WithMany("Bookings")
                         .HasForeignKey("FlightId")
                         .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", null)
-                        .WithMany("Bookings")
-                        .HasForeignKey("FlightId1");
 
                     b.HasOne("CargoManagementSystem.API.Modules.ULDManagement.Models.ULD", "ULD")
                         .WithMany()
@@ -994,7 +1112,8 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.HasOne("CargoManagementSystem.API.Modules.Authentication.Models.User", "User")
                         .WithMany()
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Customer");
 
@@ -1043,7 +1162,7 @@ namespace CargoManagementSystem.API.Migrations
                     b.HasOne("CargoManagementSystem.API.Modules.AircraftMaster.Models.Aircraft", "Aircraft")
                         .WithMany()
                         .HasForeignKey("AircraftId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Aircraft");
@@ -1122,13 +1241,9 @@ namespace CargoManagementSystem.API.Migrations
                         .HasForeignKey("AircraftLoadingZoneId");
 
                     b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", "Flight")
-                        .WithMany()
+                        .WithMany("ULDs")
                         .HasForeignKey("FlightId")
                         .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("CargoManagementSystem.API.Modules.FlightManagement.Models.Flight", null)
-                        .WithMany("ULDs")
-                        .HasForeignKey("FlightId1");
 
                     b.Navigation("AircraftLoadingZones");
 

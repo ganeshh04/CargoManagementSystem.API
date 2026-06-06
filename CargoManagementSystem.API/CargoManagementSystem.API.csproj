@@ -7,6 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Modules\FlightManagement\Repositories\**" />
+    <Content Remove="Modules\FlightManagement\Repositories\**" />
+    <EmbeddedResource Remove="Modules\FlightManagement\Repositories\**" />
+    <None Remove="Modules\FlightManagement\Repositories\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Hangfire" Version="1.8.23" />
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
@@ -27,8 +34,6 @@
     <Folder Include="Controllers\" />
     <Folder Include="Modules\Authentication\Repositories\" />
     <Folder Include="Modules\BackgroundJobs\Jobs\" />
-    <Folder Include="Modules\Bookings\Repositories\" />
-    <Folder Include="Modules\FlightManagement\Repositories\" />
     <Folder Include="Middleware\" />
     <Folder Include="Configurations\" />
     <Folder Include="Helpers\" />

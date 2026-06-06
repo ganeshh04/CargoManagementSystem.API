@@ -6,6 +6,7 @@
         Loading,
         Loaded,
         InTransit,
-        Delivered
+        Delivered,
+        UnderMaintenance
     }
 }
