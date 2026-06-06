@@ -1,17 +1,23 @@
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Repository;
 using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Services;
+using CargoManagementSystem.API.Modules.AircraftMaster.Repository;
 using CargoManagementSystem.API.Modules.AircraftMaster.Services;
+using CargoManagementSystem.API.Modules.AirportMaster.Repository;
 using CargoManagementSystem.API.Modules.AirportMaster.Services;
 using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
+using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services;
 using CargoManagementSystem.API.Modules.CargoAllocation.Services;
 using CargoManagementSystem.API.Modules.CargoTracking.Services;
+using CargoManagementSystem.API.Modules.CustomerManagement.Repository;
 using CargoManagementSystem.API.Modules.CustomerManagement.Services;
 using CargoManagementSystem.API.Modules.DangerousGoods.Services;
 using CargoManagementSystem.API.Modules.Dashboard.Services;
+using CargoManagementSystem.API.Modules.FlightManagement.Repository;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.FlightPlanner.Services;
 using CargoManagementSystem.API.Modules.InvoiceManagement.Services;
@@ -19,10 +25,14 @@ using CargoManagementSystem.API.Modules.Notifications.Services;
 using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
+using CargoManagementSystem.API.Modules.RouteManagement.Repository;
 using CargoManagementSystem.API.Modules.RouteManagement.Services;
 using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Services;
 using CargoManagementSystem.API.Modules.SpecialCargoManagement.Services;
+using CargoManagementSystem.API.Modules.ULDManagement.Repository;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
+using CargoManagementSystem.API.Modules.ULDPositionAssignment.Repository;
+using CargoManagementSystem.API.Modules.ULDPositionAssignment.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
 using CargoManagementSystem.API.Modules.WeightBalanceManagement.Services;
 using Hangfire;
@@ -44,9 +54,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
-builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<AircraftService>();
+builder.Services.AddScoped<AirportService>();
+builder.Services.AddScoped<RouteService>();
 builder.Services.AddScoped<FlightService>();
+builder.Services.AddScoped<ULDPositionService>();
 builder.Services.AddScoped<ULDService>();
+builder.Services.AddScoped<AircraftLoadingZoneService>();
+
+builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<CargoAllocationService>();
 builder.Services.AddScoped<CargoTrackingService>();
 builder.Services.AddScoped<WarehouseService>();
@@ -56,9 +73,6 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<FlightPlannerService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<NotificationService>();
-builder.Services.AddScoped<AircraftService>();
-builder.Services.AddScoped<RouteService>();
-builder.Services.AddScoped<AirportService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<ShipperConsigneeService>();
 builder.Services.AddScoped<CargoAcceptanceService>();
@@ -68,7 +82,6 @@ builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<PaymentService>();
-builder.Services.AddScoped<AircraftLoadingZoneService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddHangfire(config =>
 config.UseSqlServerStorage(
@@ -79,8 +92,18 @@ builder.Configuration
 builder.Services
 .AddHangfireServer();
 
-builder.Services
-.AddScoped<BackgroundJobService>();
+builder.Services.AddScoped<BackgroundJobService>();
+
+//Repositories 
+builder.Services.AddScoped<IBookingRepository, BookingRepository>();
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IAircraftRepository, AircraftRepository>();
+builder.Services.AddScoped<IAirportRepository, AirportRepository>();
+builder.Services.AddScoped<IRouteRepository, RouteRepository>();
+builder.Services.AddScoped<IFlightRepository, FlightRepository>();
+builder.Services.AddScoped<IULDPositionRepository, ULDPositionRepository>();
+builder.Services.AddScoped<IULDRepository, ULDRepository>();
+builder.Services.AddScoped<ILoadingZoneRepository, LoadingZoneRepository>();
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>

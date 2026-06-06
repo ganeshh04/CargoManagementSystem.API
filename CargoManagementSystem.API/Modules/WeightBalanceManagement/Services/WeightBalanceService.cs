@@ -36,6 +36,7 @@ namespace CargoManagementSystem.API.Modules.WeightBalanceManagement.Services
             decimal zoneA =
             flight.ULDs
             .Where(x =>
+
             x.AircraftLoadingZones
             .Zone.ToString() == "ZoneA")
             .Sum(x => x.CurrentWeight);

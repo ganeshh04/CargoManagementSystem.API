@@ -7,6 +7,7 @@
         AssignedToFlight,
         InTransit,
         Delivered,
-        Cancelled
+        Cancelled,
+        Expired
     }
 }
