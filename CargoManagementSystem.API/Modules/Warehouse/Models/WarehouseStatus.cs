@@ -3,9 +3,13 @@
     public enum WarehouseStatus
     {
         CheckedIn,
-        Stored,
         Scanned,
+        Stored,
+        ReadyForLoading,
+        LoadedToFlight,
+        Released,
+        CheckedOut,
         Damaged,
-        Released
+        Missing
     }
 }

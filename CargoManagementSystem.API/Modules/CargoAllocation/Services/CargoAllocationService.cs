@@ -1,99 +1,215 @@
-﻿using CargoManagementSystem.API.Data;
+﻿using CargoManagementSystem.API.Common.Exceptions;
+using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.CargoAllocation.DTOs;
+using CargoManagementSystem.API.Modules.CargoAllocation.Repository;
+using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace CargoManagementSystem.API
-.Modules.CargoAllocation.Services
+namespace CargoManagementSystem.API.Modules.CargoAllocation.Services
 {
     public class CargoAllocationService
     {
-        private readonly AppDbContext
-            _context;
+        private readonly ICargoAllocationRepository _repo;
+        private readonly AppDbContext _context;
+        private readonly ILogger<CargoAllocationService> _logger;
 
         public CargoAllocationService(
-            AppDbContext context)
+            ICargoAllocationRepository repo,
+            AppDbContext context,
+            ILogger<CargoAllocationService> logger)
         {
+            _repo = repo;
             _context = context;
+            _logger = logger;
         }
 
-        public async Task<string>
-        Allocate(
-            AllocateCargoDto request)
+        // ── ALLOCATE ──────────────────────────────────────────────
+
+        public async Task<AllocationResponseDto> Allocate(AllocateCargoDto dto)
         {
-            var booking =
-                await _context.Bookings
-                .FirstOrDefaultAsync(
-                x => x.Id ==
-                request.BookingId);
+            // Load all three entities
+            var booking = await _context.Bookings
+                .FirstOrDefaultAsync(x => x.Id == dto.BookingId)
+                ?? throw new NotFoundException("Booking", dto.BookingId);
 
-            if (booking == null)
-                return "Booking not found";
+            var flight = await _context.Flights
+                .Include(x => x.Aircraft)
+                .FirstOrDefaultAsync(x => x.Id == dto.FlightId)
+                ?? throw new NotFoundException("Flight", dto.FlightId);
 
-            var flight =
-                await _context.Flights
-                .Include(
-                x => x.Aircraft)
-                .FirstOrDefaultAsync(
-                x => x.Id ==
-                request.FlightId);
+            var uld = await _context.ULDs
+                .FirstOrDefaultAsync(x => x.Id == dto.ULDId)
+                ?? throw new NotFoundException("ULD", dto.ULDId);
 
-            if (flight == null)
-                return "Flight not found";
+            // ── Business rules ────────────────────────────────────
 
-            var uld =
-                await _context.ULDs
-                .FirstOrDefaultAsync(
-                x => x.Id ==
-                request.ULDId);
+            if (booking.BookingStatus == BookingStatus.Cancelled)
+                throw new BusinessException(
+                    $"Cannot allocate cancelled booking {booking.AWBNumber}.");
 
-            if (uld == null)
-                return "ULD not found";
+            if (booking.BookingStatus == BookingStatus.Delivered)
+                throw new BusinessException(
+                    $"Booking {booking.AWBNumber} is already delivered.");
 
-            // flight capacity check
+            if (booking.BookingStatus == BookingStatus.AssignedToFlight)
+                throw new ConflictException(
+                    $"Booking {booking.AWBNumber} is already assigned to " +
+                    $"flight {booking.Flight?.FlightNumber ?? "another flight"}.");
 
-            if (
-            booking.Weight >
-            flight.RemainingCapacity)
+            // Flight must be active
+            if (flight.Status == FlightStatus.Departed ||
+                flight.Status == FlightStatus.Arrived ||
+                flight.Status == FlightStatus.Cancelled)
+                throw new BusinessException(
+                    $"Cannot allocate to a {flight.Status} flight.");
+
+            // ULD must be on same flight
+            if (uld.FlightId.HasValue && uld.FlightId != dto.FlightId)
+                throw new BusinessException(
+                    $"ULD {uld.ULDNumber} is assigned to a different flight.");
+
+            // Flight capacity check
+            if (booking.Weight > flight.RemainingCapacity)
+                throw new BusinessException(
+                    $"Flight {flight.FlightNumber} capacity exceeded. " +
+                    $"Available: {flight.RemainingCapacity} kg, " +
+                    $"Booking: {booking.Weight} kg.");
+
+            // ULD capacity check
+            if (uld.CurrentWeight + booking.Weight > uld.MaxWeight)
+                throw new BusinessException(
+                    $"ULD {uld.ULDNumber} capacity exceeded. " +
+                    $"Available: {uld.MaxWeight - uld.CurrentWeight} kg, " +
+                    $"Booking: {booking.Weight} kg.");
+
+            // ── Perform allocation ────────────────────────────────
+
+            // If booking was on a different flight before, restore that capacity
+            if (booking.FlightId.HasValue && booking.FlightId != dto.FlightId)
             {
-                return
-                "Flight capacity exceeded";
+                var oldFlight = await _context.Flights
+                    .FindAsync(booking.FlightId);
+                if (oldFlight != null)
+                    oldFlight.RemainingCapacity += booking.Weight;
+
+                // Remove from old ULD
+                if (booking.ULDId.HasValue)
+                {
+                    var oldULD = await _context.ULDs.FindAsync(booking.ULDId);
+                    if (oldULD != null)
+                        oldULD.CurrentWeight -= booking.Weight;
+                }
             }
 
-            // ULD check
+            booking.FlightId = flight.Id;
+            booking.ULDId = uld.Id;
+            booking.BookingStatus = BookingStatus.AssignedToFlight;
 
-            var totalWeight =
-                uld.CurrentWeight +
-                booking.Weight;
+            flight.RemainingCapacity -= booking.Weight;
+            uld.CurrentWeight += booking.Weight;
 
-            if (totalWeight >
-                uld.MaxWeight)
+            // Assign ULD to flight if not already
+            if (!uld.FlightId.HasValue)
+                uld.FlightId = flight.Id;
+
+            await _repo.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Cargo allocated: Booking {AWB} ({Weight} kg) → Flight {Flight} / ULD {ULD}",
+                booking.AWBNumber, booking.Weight,
+                flight.FlightNumber, uld.ULDNumber);
+
+            return new AllocationResponseDto
             {
-                return
-                "ULD exceeded";
-            }
+                BookingId = booking.Id,
+                AWBNumber = booking.AWBNumber,
+                CustomerName = booking.CustomerName,
+                Origin = booking.Origin,
+                Destination = booking.Destination,
+                Weight = booking.Weight,
+                Status = booking.BookingStatus.ToString(),
+                FlightNumber = flight.FlightNumber,
+                ULDNumber = uld.ULDNumber,
+                ULDRemainingCapacity = uld.MaxWeight - uld.CurrentWeight,
+                FlightRemainingCapacity = flight.RemainingCapacity
+            };
+        }
 
-            booking.Flight =
-                flight;
+        // ── DEALLOCATE ────────────────────────────────────────────
 
-            booking.ULD =
-                uld;
+        public async Task<string> Deallocate(DeallocateCargoDto dto)
+        {
+            var booking = await _context.Bookings
+                .Include(x => x.Flight)
+                .Include(x => x.ULD)
+                .FirstOrDefaultAsync(x => x.Id == dto.BookingId)
+                ?? throw new NotFoundException("Booking", dto.BookingId);
 
-            booking.BookingStatus =
-                BookingStatus
-                .AssignedToFlight;
+            if (booking.BookingStatus != BookingStatus.AssignedToFlight)
+                throw new BusinessException(
+                    $"Booking {booking.AWBNumber} is not currently assigned to a flight.");
 
-            flight.RemainingCapacity -=
-                booking.Weight;
+            // Restore flight capacity
+            if (booking.Flight != null)
+                booking.Flight.RemainingCapacity += booking.Weight;
 
-            uld.CurrentWeight +=
-                booking.Weight;
+            // Restore ULD capacity
+            if (booking.ULD != null)
+                booking.ULD.CurrentWeight -= booking.Weight;
 
-            await _context
-                .SaveChangesAsync();
+            booking.FlightId = null;
+            booking.ULDId = null;
+            booking.BookingStatus = BookingStatus.Confirmed;
 
-            return
-            "Cargo allocated";
+            await _repo.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Cargo deallocated: Booking {AWB} — Reason: {Reason}",
+                booking.AWBNumber, dto.Reason ?? "No reason given");
+
+            return $"Booking {booking.AWBNumber} deallocated successfully.";
+        }
+
+        // ── READ ──────────────────────────────────────────────────
+
+        public async Task<List<AllocationResponseDto>> GetAllocations(int? flightId = null)
+        {
+            var bookings = await _repo.GetAllocatedAsync(flightId);
+
+            return bookings.Select(b => new AllocationResponseDto
+            {
+                BookingId = b.Id,
+                AWBNumber = b.AWBNumber,
+                CustomerName = b.CustomerName,
+                Origin = b.Origin,
+                Destination = b.Destination,
+                Weight = b.Weight,
+                Status = b.BookingStatus.ToString(),
+                FlightNumber = b.Flight?.FlightNumber ?? string.Empty,
+                ULDNumber = b.ULD?.ULDNumber ?? string.Empty
+            }).ToList();
+        }
+
+        public async Task<List<AllocationResponseDto>> GetUnallocated()
+        {
+            var bookings = await _repo.GetUnallocatedAsync();
+
+            return bookings.Select(b => new AllocationResponseDto
+            {
+                BookingId = b.Id,
+                AWBNumber = b.AWBNumber,
+                CustomerName = b.CustomerName,
+                Origin = b.Origin,
+                Destination = b.Destination,
+                Weight = b.Weight,
+                Status = b.BookingStatus.ToString()
+            }).ToList();
+        }
+
+        public async Task<AllocationSummaryDto> GetSummary()
+        {
+            return await _repo.GetSummaryAsync();
         }
     }
 }

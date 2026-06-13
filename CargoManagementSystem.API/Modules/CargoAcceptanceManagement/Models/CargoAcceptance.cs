@@ -1,4 +1,5 @@
 ﻿using CargoManagementSystem.API.Modules.Bookings.Models;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models
@@ -10,34 +11,44 @@ namespace CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models
         public int BookingId { get; set; }
 
         [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        public Booking Booking { get; set; } = null!;
 
-        // Security checks
-        public bool SecurityChecked { get; set; }
+        public AcceptanceStatus Status { get; set; } = AcceptanceStatus.Pending;
 
-        // X-Ray / screening
-        public bool CargoScreened { get; set; }
+        // Actual weight measured at acceptance (may differ from booking weight)
+        public decimal ActualWeight { get; set; }
 
-        // Dangerous goods validation
-        public bool DangerousGoodsValidated
-        { get; set; }
+        public int ActualPieces { get; set; }
 
-        // Packaging checklist
-        public bool PackagingVerified
-        { get; set; }
+        // IATA acceptance checklist
+        public bool SecurityChecked { get; set; } = false;
 
-        public bool DocumentationVerified
-        { get; set; }
+        public bool CargoScreened { get; set; } = false;
 
-        public string Remarks { get; set; }
-            = string.Empty;
+        public bool DangerousGoodsValidated { get; set; } = false;
 
-        public AcceptanceStatus Status
-        { get; set; }
-            = AcceptanceStatus.Pending;
+        public bool PackagingVerified { get; set; } = false;
 
-        public DateTime AcceptedDate
-        { get; set; }
-            = DateTime.UtcNow;
+        public bool DocumentationVerified { get; set; } = false;
+
+        // Cargo condition on acceptance e.g. "Good", "Damaged"
+        [StringLength(100)]
+        public string? Condition { get; set; }
+
+        [StringLength(500)]
+        public string? Remarks { get; set; }
+
+        [StringLength(500)]
+        public string? RejectionReason { get; set; }
+
+        // Staff who accepted/rejected
+        [StringLength(200)]
+        public string AcceptedBy { get; set; } = string.Empty;
+
+        // Location where cargo was accepted e.g. "KUL Cargo Terminal"
+        [StringLength(200)]
+        public string AcceptanceLocation { get; set; } = string.Empty;
+
+        public DateTime AcceptedAt { get; set; } = DateTime.UtcNow;
     }
 }
