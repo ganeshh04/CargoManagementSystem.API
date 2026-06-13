@@ -4,6 +4,8 @@
     {
         Pending,
         Accepted,
-        Rejected
+        Rejected,
+        PartialAcceptance,
+        OnHold
     }
 }

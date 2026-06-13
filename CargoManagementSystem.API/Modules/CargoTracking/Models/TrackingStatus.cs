@@ -2,12 +2,15 @@
 {
     public enum TrackingStatus
     {
-        BookingCreated,
-        AssignedToULD,
-        LoadedToFlight,
-        Departed,
-        Arrived,
+        Received,
+        Accepted,
+        InWarehouse,
+        LoadedToULD,
+        InTransit,
+        ArrivedAtDestination,
         OutForDelivery,
-        Delivered
+        Delivered,
+        OnHold,
+        Exception
     }
 }

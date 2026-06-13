@@ -59,12 +59,9 @@ namespace CargoManagementSystem.API.Modules.BackgroundJobs.Services
         public async Task
         UpdateAWBDelivered()
         {
-            var awbs =
-            await _context.AWBs
-            .Where(
-            x => x.Status ==
-            AWBStatus.Arrived)
-            .ToListAsync();
+            var awbs = await _context.AWBs
+    .Where(x => x.Status == AWBStatus.InTransit)
+    .ToListAsync();
 
             foreach (var awb in awbs)
             {
