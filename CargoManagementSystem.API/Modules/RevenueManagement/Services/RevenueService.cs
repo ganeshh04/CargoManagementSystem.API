@@ -1,122 +1,42 @@
-﻿using CargoManagementSystem.API.Data;
-using CargoManagementSystem.API.Modules.RevenueManagement.DTOs;
-using Microsoft.EntityFrameworkCore;
+﻿using CargoManagementSystem.API.Modules.RevenueManagement.DTOs;
+using CargoManagementSystem.API.Modules.RevenueManagement.Repository;
 
 namespace CargoManagementSystem.API.Modules.RevenueManagement.Services
 {
     public class RevenueService
     {
-        private readonly AppDbContext _context;
+        private readonly IRevenueRepository _repo;
+        private readonly ILogger<RevenueService> _logger;
 
         public RevenueService(
-            AppDbContext context)
+            IRevenueRepository repo,
+            ILogger<RevenueService> logger)
         {
-            _context = context;
+            _repo = repo;
+            _logger = logger;
         }
 
-        public async Task<RevenueSummaryDto>
-        GetRevenueSummary()
+        public async Task<RevenueSummaryDto> GetRevenueSummary()
         {
-            var pricings =
-                await _context.Pricings
-                .ToListAsync();
-
-            var totalRevenue =
-                pricings.Sum(
-                x => x.TotalAmount);
-
-            var shipmentCount =
-                pricings.Count();
-
-            return new RevenueSummaryDto
-            {
-                TotalRevenue =
-                    totalRevenue,
-
-                TotalShipments =
-                    shipmentCount,
-
-                AverageRevenue =
-                    shipmentCount == 0
-                    ? 0
-                    :
-                    totalRevenue /
-                    shipmentCount
-            };
+            return await _repo.GetRevenueSummaryAsync();
         }
 
-        public async Task<List<FlightRevenueDto>>
-        GetFlightRevenue()
+        public async Task<List<FlightRevenueDto>> GetFlightRevenue()
         {
-            var data =
-                await _context.Bookings
-
-                .Include(
-                x => x.Flight)
-
-                .Include(
-                x => x.Pricing)
-
-                .Where(
-                x => x.FlightId != null)
-
-                .GroupBy(
-                x => x.Flight.FlightNumber)
-
-                .Select(
-                x => new
-                FlightRevenueDto
-                {
-                    FlightNumber =
-                    x.Key,
-
-                    Revenue =
-                    x.Sum(
-                    y => y.Pricing
-                    .TotalAmount),
-
-                    ShipmentCount =
-                    x.Count()
-                })
-
-                .ToListAsync();
-
-            return data;
+            return await _repo.GetFlightRevenueAsync();
         }
 
-        public async Task<List<CargoProfitabilityDto>>
-        GetCargoProfitability()
+        public async Task<List<CargoProfitabilityDto>> GetCargoProfitability()
         {
-            var result =
-            await _context.Bookings
+            return await _repo.GetCargoProfitabilityAsync();
+        }
 
-            .Include(
-            x => x.Pricing)
+        public async Task<List<MonthlyRevenueDto>> GetMonthlyRevenue(int year)
+        {
+            if (year < 2000 || year > DateTime.UtcNow.Year + 1)
+                year = DateTime.UtcNow.Year;
 
-            .Select(
-            x => new
-            CargoProfitabilityDto
-            {
-                AWBNumber =
-                x.AWBNumber,
-
-                Revenue =
-                x.Pricing
-                .TotalAmount,
-
-                EstimatedCost =
-                x.Weight * 50,
-
-                Profit =
-                x.Pricing
-                .TotalAmount
-                -
-                (x.Weight * 50)
-            })
-
-            .ToListAsync();
-
-            return result;
+            return await _repo.GetMonthlyRevenueAsync(year);
         }
     }
 }

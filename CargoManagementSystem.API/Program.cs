@@ -19,17 +19,21 @@ using CargoManagementSystem.API.Modules.CargoTracking.Repository;
 using CargoManagementSystem.API.Modules.CargoTracking.Services;
 using CargoManagementSystem.API.Modules.CustomerManagement.Repository;
 using CargoManagementSystem.API.Modules.CustomerManagement.Services;
+using CargoManagementSystem.API.Modules.DangerousGoods.Repository;
 using CargoManagementSystem.API.Modules.DangerousGoods.Services;
 using CargoManagementSystem.API.Modules.Dashboard.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Repository;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
 using CargoManagementSystem.API.Modules.FlightPlanner.Repository;
 using CargoManagementSystem.API.Modules.FlightPlanner.Services;
+using CargoManagementSystem.API.Modules.InvoiceManagement.Repository;
 using CargoManagementSystem.API.Modules.InvoiceManagement.Services;
 using CargoManagementSystem.API.Modules.Notifications.Services;
+using CargoManagementSystem.API.Modules.PaymentManagement.Repository;
 using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Repository;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
+using CargoManagementSystem.API.Modules.RevenueManagement.Repository;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
 using CargoManagementSystem.API.Modules.RouteManagement.Repository;
 using CargoManagementSystem.API.Modules.RouteManagement.Services;
@@ -79,18 +83,17 @@ builder.Services.AddScoped<CargoTrackingService>();
 builder.Services.AddScoped<AWBService>();
 builder.Services.AddScoped<AWBPdfService>();
 builder.Services.AddScoped<FlightPlannerService>();
+builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<RevenueService>();
+builder.Services.AddScoped<DangerousGoodsService>();
 
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<DashboardService>();
-builder.Services.AddScoped<FlightPlannerService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CustomerService>();
-builder.Services.AddScoped<DangerousGoodsService>();
 builder.Services.AddScoped<SpecialCargoService>();
-builder.Services.AddScoped<RevenueService>();
-builder.Services.AddScoped<InvoiceService>();
-builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddHangfire(config =>
 config.UseSqlServerStorage(
@@ -121,6 +124,10 @@ builder.Services.AddScoped<ICargoAllocationRepository, CargoAllocationRepository
 builder.Services.AddScoped<ICargoTrackingRepository, CargoTrackingRepository>();
 builder.Services.AddScoped<IAWBRepository, AWBRepository>();
 builder.Services.AddScoped<IFlightPlanRepository, FlightPlanRepository>();
+builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
+builder.Services.AddScoped<IDangerousGoodsRepository, DangerousGoodsRepository>();
 
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
