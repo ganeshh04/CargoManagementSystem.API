@@ -2,8 +2,13 @@
 {
     public enum PaymentMethod
     {
-        PaymentGateway,
-        CreditAccount,
-        Cash
+        Cash,
+        BankTransfer,
+        CreditCard,
+        Cheque,
+        OnlinePayment,
+
+        // Bill to customer's credit account — increases their outstanding balance
+        CreditAccount
     }
 }
