@@ -1,5 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Data;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CargoManagementSystem.API.Modules.Authentication.Models
 {
@@ -17,18 +17,26 @@ namespace CargoManagementSystem.API.Modules.Authentication.Models
 
         [Required]
         [EmailAddress]
+        [MaxLength(200)]
         public string Email { get; set; } = string.Empty;
 
         [Required]
+        [MaxLength(20)]
         public string PhoneNumber { get; set; } = string.Empty;
 
         [Required]
         public string PasswordHash { get; set; } = string.Empty;
 
-        public Role UserRole { get; set; }
+        public Role UserRole { get; set; } = Role.Staff;
 
         public bool IsActive { get; set; } = true;
 
+        public DateTime? LastLoginAt { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        // Computed property — not mapped to a DB column
+        [NotMapped]
+        public string FullName => $"{FirstName} {LastName}";
     }
 }

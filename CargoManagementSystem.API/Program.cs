@@ -5,6 +5,7 @@ using CargoManagementSystem.API.Modules.AircraftMaster.Repository;
 using CargoManagementSystem.API.Modules.AircraftMaster.Services;
 using CargoManagementSystem.API.Modules.AirportMaster.Repository;
 using CargoManagementSystem.API.Modules.AirportMaster.Services;
+using CargoManagementSystem.API.Modules.Authentication.Repository;
 using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.AWBManagement.Repository;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
@@ -21,6 +22,7 @@ using CargoManagementSystem.API.Modules.CustomerManagement.Repository;
 using CargoManagementSystem.API.Modules.CustomerManagement.Services;
 using CargoManagementSystem.API.Modules.DangerousGoods.Repository;
 using CargoManagementSystem.API.Modules.DangerousGoods.Services;
+using CargoManagementSystem.API.Modules.Dashboard.Repository;
 using CargoManagementSystem.API.Modules.Dashboard.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Repository;
 using CargoManagementSystem.API.Modules.FlightManagement.Services;
@@ -33,6 +35,7 @@ using CargoManagementSystem.API.Modules.PaymentManagement.Repository;
 using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Repository;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
+using CargoManagementSystem.API.Modules.PublicCapacity.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Repository;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
 using CargoManagementSystem.API.Modules.RouteManagement.Repository;
@@ -48,6 +51,7 @@ using CargoManagementSystem.API.Modules.Warehouse.Repository;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
 using CargoManagementSystem.API.Modules.WeightBalanceManagement.Services;
 using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -62,8 +66,12 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 // Add services to the container.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
+    options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+/*builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));*/
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<CustomerService>();
@@ -95,14 +103,19 @@ builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<SpecialCargoService>();
 builder.Services.AddScoped<WeightBalanceService>();
+builder.Services.AddScoped<PublicCapacityService>();
+builder.Services.AddMemoryCache();
+/*
 builder.Services.AddHangfire(config =>
 config.UseSqlServerStorage(
 builder.Configuration
 .GetConnectionString(
-"DefaultConnection")));
+"DefaultConnection")));*/
 
-builder.Services
-.AddHangfireServer();
+
+builder.Services.AddHangfire(config =>
+    config.UsePostgreSqlStorage(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<BackgroundJobService>();
 
@@ -128,6 +141,9 @@ builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
 builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
 builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
 builder.Services.AddScoped<IDangerousGoodsRepository, DangerousGoodsRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+
 
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
@@ -155,7 +171,16 @@ JwtBearerDefaults.AuthenticationScheme)
 });
 
 builder.Services.AddAuthorization();
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngularDev", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
+});
 
 
 builder.Services.AddControllers()
@@ -210,6 +235,8 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+
+
 QuestPDF.Settings.License =
 QuestPDF.Infrastructure
 .LicenseType.Community;
@@ -221,6 +248,7 @@ if (app.Environment.IsDevelopment())
 }
 app.UseHangfireDashboard("/hangfire");
 app.UseHttpsRedirection();
+app.UseCors("AllowAngularDev");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
