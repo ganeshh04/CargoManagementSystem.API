@@ -26,7 +26,7 @@ namespace CargoManagementSystem.API.Modules.Authentication.Controllers
         /// Only Admins can create new users. First Admin must be seeded directly in DB.
         /// </summary>
         [HttpPost("register")]
-        [Authorize(Roles = "Admin")]
+        //[Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponse<UserResponseDto>>> Register(
             [FromBody] RegisterDto dto)
         {

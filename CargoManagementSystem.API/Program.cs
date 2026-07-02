@@ -36,6 +36,7 @@ using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Repository;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
 using CargoManagementSystem.API.Modules.PublicCapacity.Services;
+using CargoManagementSystem.API.Modules.PublicTracking.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Repository;
 using CargoManagementSystem.API.Modules.RevenueManagement.Services;
 using CargoManagementSystem.API.Modules.RouteManagement.Repository;
@@ -95,6 +96,7 @@ builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<DangerousGoodsService>();
+builder.Services.AddScoped<PublicTrackingService>();
 
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<DashboardService>();
@@ -104,6 +106,7 @@ builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<SpecialCargoService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<PublicCapacityService>();
+builder.Services.AddScoped<PublicQuoteService>();
 builder.Services.AddMemoryCache();
 /*
 builder.Services.AddHangfire(config =>
