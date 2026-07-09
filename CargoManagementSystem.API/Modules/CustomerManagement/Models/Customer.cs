@@ -1,4 +1,5 @@
 ﻿using CargoManagementSystem.API.Modules.Bookings.Models;
+using System.ComponentModel.DataAnnotations;
 
 namespace CargoManagementSystem.API.Modules.CustomerManagement.Models
 {
@@ -6,39 +7,25 @@ namespace CargoManagementSystem.API.Modules.CustomerManagement.Models
     {
         public int Id { get; set; }
 
-        public string CustomerCode { get; set; }
-            = string.Empty;
+        [Required]
+        public string FullName { get; set; } = string.Empty;
 
-        public string CustomerName { get; set; }
-            = string.Empty;
+        [Required]
+        public string Email { get; set; } = string.Empty;
 
-        public string Email { get; set; }
-            = string.Empty;
+        public string Phone { get; set; } = string.Empty;
 
-        public string Phone { get; set; }
-            = string.Empty;
+        public string Address { get; set; } = string.Empty;
 
-        public string Address { get; set; }
-            = string.Empty;
+        public string Company { get; set; } = string.Empty;
 
-        // Credit account limit
-        public decimal CreditLimit { get; set; }
+        // IATA Agent / Regular / Corporate
+        public string CustomerType { get; set; } = "Regular";
 
-        public decimal CurrentOutstanding
-        { get; set; }
+        public bool IsActive { get; set; } = true;
 
-        // Billing account
-        public string BillingAccountNo
-        { get; set; }
-            = string.Empty;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public bool IsActive { get; set; }
-            = true;
-
-        // Shipment history
-        public ICollection<Booking>
-            Bookings
-        { get; set; }
-            = new List<Booking>();
+        public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
     }
 }

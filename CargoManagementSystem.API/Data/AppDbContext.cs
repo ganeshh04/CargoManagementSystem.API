@@ -21,71 +21,59 @@ using CargoManagementSystem.API.Modules.ULDManagement.Models;
 using CargoManagementSystem.API.Modules.ULDPositionAssignment.Models;
 using CargoManagementSystem.API.Modules.Warehouse.Models;
 using CargoManagementSystem.API.Modules.WeightBalanceManagement.Models;
-
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Data
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(
-            DbContextOptions<AppDbContext> options)
-            : base(options)
-        {
-        }
+        public AppDbContext(DbContextOptions<AppDbContext> options)
+            : base(options) { }
 
         public DbSet<User> Users { get; set; }
         public DbSet<Booking> Bookings { get; set; }
         public DbSet<Flight> Flights { get; set; }
         public DbSet<ULD> ULDs { get; set; }
-        public DbSet<CargoTrackings>CargoTrackings{ get; set; }
-        public DbSet<WarehouseCargo>WarehouseCargos{ get; set; }
+        public DbSet<CargoTrackings> CargoTrackings { get; set; }
+        public DbSet<WarehouseCargo> WarehouseCargos { get; set; }
         public DbSet<AWB> AWBs { get; set; }
-        public DbSet<FlightPlan>FlightPlans{ get; set; }
-        public DbSet<Notification>Notifications{ get; set; }
-        public DbSet<Aircraft>Aircrafts{ get; set; }
-        public DbSet<CargoRoute>CargoRoutes { get; set; }
-        public DbSet<Airport>Airports{ get; set; }
-        public DbSet<Customer>Customers{ get; set; }
-        public DbSet<ShipperConsignee>ShipperConsignees{ get; set; }
-        public DbSet<CargoAcceptance>CargoAcceptances{ get; set; }
-        public DbSet<DangerousGood>DangerousGoods{ get; set; }
-        public DbSet<SpecialCargo>SpecialCargos{ get; set; }
-        public DbSet<Pricing>Pricings{ get; set; }
-        public DbSet<Invoice>Invoices{ get; set; }
-        public DbSet<Payment>Payments { get; set; }
-        public DbSet<AircraftLoadingZone>AircraftLoadingZones { get; set; }
-        public DbSet<WeightBalance>WeightBalances { get; set; }
-        public DbSet<ULDPosition>ULDPositions { get; set; }
-        protected override void OnModelCreating(
-            ModelBuilder modelBuilder)
+        public DbSet<FlightPlan> FlightPlans { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<Aircraft> Aircrafts { get; set; }
+        public DbSet<CargoRoute> CargoRoutes { get; set; }
+        public DbSet<Airport> Airports { get; set; }
+        public DbSet<Customer> Customers { get; set; }
+        public DbSet<ShipperConsignee> ShipperConsignees { get; set; }
+        public DbSet<CargoAcceptance> CargoAcceptances { get; set; }
+        public DbSet<DangerousGood> DangerousGoods { get; set; }
+        public DbSet<SpecialCargo> SpecialCargos { get; set; }
+        public DbSet<Pricing> Pricings { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<Payment> Payments { get; set; }
+        public DbSet<AircraftLoadingZone> AircraftLoadingZones { get; set; }
+        public DbSet<WeightBalance> WeightBalances { get; set; }
+        public DbSet<ULDPosition> ULDPositions { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // User configuration
+            // ── User ──────────────────────────────────────────────────────
             modelBuilder.Entity<User>()
-                .HasIndex(x => x.Email)
-                .IsUnique();
-
+                .HasIndex(x => x.Email).IsUnique();
             modelBuilder.Entity<User>()
-                .Property(x => x.UserRole)
-                .HasConversion<string>();
+                .Property(x => x.UserRole).HasConversion<string>();
 
-            // Booking relationship
+            // ── Booking ───────────────────────────────────────────────────
             modelBuilder.Entity<Booking>()
-                .HasOne(x => x.User)
-                .WithMany()
+                .HasOne(x => x.User).WithMany()
                 .HasForeignKey(x => x.UserId);
 
-            
-
             modelBuilder.Entity<Booking>()
-                .HasOne(x => x.Flight)
-                .WithMany()
+                .HasOne(x => x.Flight).WithMany()
                 .HasForeignKey(x => x.FlightId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<Booking>()
-                .HasOne(x => x.ULD)
-                .WithMany()
+                .HasOne(x => x.ULD).WithMany()
                 .HasForeignKey(x => x.ULDId)
                 .OnDelete(DeleteBehavior.NoAction);
 
@@ -95,72 +83,66 @@ namespace CargoManagementSystem.API.Data
                 .HasForeignKey(x => x.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // ✅ FIX: property is Status not BookingStatus
+            modelBuilder.Entity<Booking>()
+                .Property(x => x.Status).HasConversion<string>();
 
-            modelBuilder.Entity<ULD>()
-                .HasOne(x => x.Flight)
-                .WithMany()
-                .HasForeignKey(x => x.FlightId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            //Flight
-            modelBuilder.Entity<Flight>()
-               .Property(x => x.Status)
-               .HasConversion<string>();
-
-            //ULD
-            modelBuilder.Entity<ULD>()
-               .Property(x => x.Status)
-               .HasConversion<string>();
-
-            //CArgotracking
-            modelBuilder.Entity<CargoTrackings>()
-                .Property(x => x.Status)
-                .HasConversion<string>();
-
-            //WarehouseCargo
-            modelBuilder.Entity<WarehouseCargo>()
-                .Property(x => x.Status)
-                .HasConversion<string>();
-
-            modelBuilder.Entity<AWB>()
-                .Property(x => x.Status)
-                .HasConversion<string>();
-
-            modelBuilder.Entity<CargoAcceptance>()
-                .Property(x => x.Status)
-                .HasConversion<string>();
-
-            modelBuilder.Entity<DangerousGood>()
-                .Property(x => x.Classification)
-                .HasConversion<string>();
-
-            modelBuilder.Entity<SpecialCargo>()
-                .Property(x => x.CargoType)
-                .HasConversion<string>();
-
+            // ── Pricing (1-to-1 with Booking) ─────────────────────────────
             modelBuilder.Entity<Booking>()
                 .HasOne(x => x.Pricing)
                 .WithOne(x => x.Booking)
                 .HasForeignKey<Pricing>(x => x.BookingId);
 
+            // ── ULD ───────────────────────────────────────────────────────
+            modelBuilder.Entity<ULD>()
+                .HasOne(x => x.Flight).WithMany()
+                .HasForeignKey(x => x.FlightId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ULD>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── Flight ────────────────────────────────────────────────────
+            modelBuilder.Entity<Flight>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── AWB ───────────────────────────────────────────────────────
+            modelBuilder.Entity<AWB>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── CargoTracking ─────────────────────────────────────────────
+            modelBuilder.Entity<CargoTrackings>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── WarehouseCargo ────────────────────────────────────────────
+            modelBuilder.Entity<WarehouseCargo>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── CargoAcceptance ───────────────────────────────────────────
+            modelBuilder.Entity<CargoAcceptance>()
+                .Property(x => x.Status).HasConversion<string>();
+
+            // ── DangerousGood ─────────────────────────────────────────────
+            modelBuilder.Entity<DangerousGood>()
+                .Property(x => x.Classification).HasConversion<string>();
+
+            // ── SpecialCargo ──────────────────────────────────────────────
+            modelBuilder.Entity<SpecialCargo>()
+                .Property(x => x.CargoType).HasConversion<string>();
+
+            // ── Invoice ───────────────────────────────────────────────────
             modelBuilder.Entity<Invoice>()
-                .Property(x => x.Status)
-                .HasConversion<string>();
+                .Property(x => x.Status).HasConversion<string>();
 
+            // ── Payment ───────────────────────────────────────────────────
             modelBuilder.Entity<Payment>()
-                .Property(x => x.Method)
-                .HasConversion<string>();
+                .Property(x => x.Method).HasConversion<string>();
 
+            // ── ULDPosition ───────────────────────────────────────────────
             modelBuilder.Entity<ULDPosition>()
-                .Property(
-                x => x.Position)
-                .HasConversion<string>();
-
-
+                .Property(x => x.Position).HasConversion<string>();
 
             base.OnModelCreating(modelBuilder);
-
-          
         }
     }
 }

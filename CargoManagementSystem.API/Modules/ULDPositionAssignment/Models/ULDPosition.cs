@@ -1,32 +1,22 @@
-﻿using CargoManagementSystem.API.Modules
-.ULDManagement.Models;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
-using System.ComponentModel
-.DataAnnotations.Schema;
-
-namespace CargoManagementSystem.API.Modules
-.ULDPositionAssignment.Models
+namespace CargoManagementSystem.API.Modules.ULDPositionAssignment.Models
 {
     public class ULDPosition
     {
         public int Id { get; set; }
 
-        public ULDPositionType
-            Position
-        { get; set; }
+        // e.g. P1L, P2R, P3C
+        public string PositionCode { get; set; } = string.Empty;
 
-        public decimal MaxWeight
-        { get; set; }
+        public ULDPositionType Position { get; set; }
 
-        public bool IsOccupied
-        { get; set; }
+        public decimal MaxWeight { get; set; }
 
-        public int? ULDId
-        { get; set; }
+        public bool IsOccupied { get; set; } = false;
 
-        [ForeignKey(
-        nameof(ULDId))]
-        public ULD ULD
-        { get; set; }
+        public int? ULDId { get; set; }
+
+        public int AircraftId { get; set; }
     }
 }

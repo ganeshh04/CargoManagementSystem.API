@@ -1,5 +1,4 @@
-﻿using CargoManagementSystem.API.Modules.FlightManagement.Models;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models
 {
@@ -7,18 +6,16 @@ namespace CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models
     {
         public int Id { get; set; }
 
-        public int FlightId { get; set; }
+        public string ZoneName { get; set; } = string.Empty;
 
-        [ForeignKey(nameof(FlightId))]
-        public Flight Flight { get; set; }
+        public ZoneType Zone { get; set; }
 
-        public ZoneType Zone
-        { get; set; }
+        public decimal MaxWeight { get; set; }
 
-        public decimal MaxWeight
-        { get; set; }
+        public decimal CurrentWeight { get; set; }
 
-        public decimal CurrentWeight
-        { get; set; }
+        public int AircraftId { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 }

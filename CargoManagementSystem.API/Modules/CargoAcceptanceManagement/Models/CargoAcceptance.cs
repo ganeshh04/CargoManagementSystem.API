@@ -10,34 +10,22 @@ namespace CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models
         public int BookingId { get; set; }
 
         [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        public Booking Booking { get; set; } = null!;
 
-        // Security checks
-        public bool SecurityChecked { get; set; }
+        public AcceptanceStatus Status { get; set; } = AcceptanceStatus.Pending;
 
-        // X-Ray / screening
-        public bool CargoScreened { get; set; }
+        public decimal ActualWeight { get; set; }
 
-        // Dangerous goods validation
-        public bool DangerousGoodsValidated
-        { get; set; }
+        public int ActualPieces { get; set; }
 
-        // Packaging checklist
-        public bool PackagingVerified
-        { get; set; }
+        // Cargo condition on acceptance
+        public string? Condition { get; set; }
 
-        public bool DocumentationVerified
-        { get; set; }
+        public string? RejectionReason { get; set; }
 
-        public string Remarks { get; set; }
-            = string.Empty;
+        // Staff who accepted
+        public string AcceptedBy { get; set; } = string.Empty;
 
-        public AcceptanceStatus Status
-        { get; set; }
-            = AcceptanceStatus.Pending;
-
-        public DateTime AcceptedDate
-        { get; set; }
-            = DateTime.UtcNow;
+        public DateTime AcceptedAt { get; set; } = DateTime.UtcNow;
     }
 }

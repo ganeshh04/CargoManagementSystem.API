@@ -3,9 +3,9 @@
     public enum ULDStatus
     {
         Available,
-        Loading,
         Loaded,
-        InTransit,
-        Delivered
+        InFlight,
+        Offloaded,
+        UnderMaintenance
     }
 }

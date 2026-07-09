@@ -1,5 +1,4 @@
-﻿using CargoManagementSystem.API.Modules.Bookings.Models;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Models
 {
@@ -7,35 +6,29 @@ namespace CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Models
     {
         public int Id { get; set; }
 
-        public int BookingId { get; set; }
+        // Shipper or Consignee
+        public string Type { get; set; } = "Shipper";
 
-        [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        [Required]
+        public string FullName { get; set; } = string.Empty;
 
-        // Shipper
-        public string ShipperName { get; set; }
-            = string.Empty;
+        public string Company { get; set; } = string.Empty;
 
-        public string ShipperAddress { get; set; }
-            = string.Empty;
+        public string Address { get; set; } = string.Empty;
 
-        public string ShipperPhone { get; set; }
-            = string.Empty;
+        public string City { get; set; } = string.Empty;
 
-        public string ShipperEmail { get; set; }
-            = string.Empty;
+        public string Country { get; set; } = string.Empty;
 
-        // Consignee
-        public string ConsigneeName { get; set; }
-            = string.Empty;
+        public string Phone { get; set; } = string.Empty;
 
-        public string ConsigneeAddress { get; set; }
-            = string.Empty;
+        public string Email { get; set; } = string.Empty;
 
-        public string ConsigneePhone { get; set; }
-            = string.Empty;
+        // Tax/VAT Number
+        public string? TaxNumber { get; set; }
 
-        public string ConsigneeEmail { get; set; }
-            = string.Empty;
+        public bool IsActive { get; set; } = true;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

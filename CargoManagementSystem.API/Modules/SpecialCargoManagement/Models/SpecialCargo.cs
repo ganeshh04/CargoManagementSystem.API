@@ -10,31 +10,20 @@ namespace CargoManagementSystem.API.Modules.SpecialCargoManagement.Models
         public int BookingId { get; set; }
 
         [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        public Booking Booking { get; set; } = null!;
 
-        public SpecialCargoType CargoType
-        { get; set; }
+        public SpecialCargoType CargoType { get; set; }
 
-        // Example:
-        // Temperature Controlled
-        // Handle With Care
-        // Keep Upright
+        // e.g. temperature range for pharmaceuticals
+        public string? SpecialInstructions { get; set; }
 
-        public string HandlingInstructions
-        { get; set; }
-            = string.Empty;
+        public bool RequiresRefrigeration { get; set; } = false;
 
-        // Example:
-        // 2°C–8°C for Pharma
+        public decimal? TemperatureMin { get; set; }
+        public decimal? TemperatureMax { get; set; }
 
-        public string StorageRequirement
-        { get; set; }
-            = string.Empty;
+        public bool IsApproved { get; set; } = false;
 
-        public bool Approved { get; set; }
-
-        public DateTime CreatedDate
-        { get; set; }
-            = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

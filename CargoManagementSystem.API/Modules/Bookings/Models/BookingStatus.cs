@@ -4,9 +4,8 @@
     {
         Pending,
         Confirmed,
-        AssignedToFlight,
-        InTransit,
+        Cancelled,
         Delivered,
-        Cancelled
+        Expired
     }
 }

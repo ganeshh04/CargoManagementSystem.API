@@ -23,6 +23,7 @@ using CargoManagementSystem.API.Modules.RouteManagement.Services;
 using CargoManagementSystem.API.Modules.ShipperConsigneeManagement.Services;
 using CargoManagementSystem.API.Modules.SpecialCargoManagement.Services;
 using CargoManagementSystem.API.Modules.ULDManagement.Services;
+using CargoManagementSystem.API.Modules.ULDPositionAssignment.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
 using CargoManagementSystem.API.Modules.WeightBalanceManagement.Services;
 using Hangfire;
@@ -38,15 +39,18 @@ var builder = WebApplication.CreateBuilder(args);
 
 QuestPDF.Settings.License = LicenseType.Community;
 
-// Add services to the container.
+// ── Database ─────────────────────────────────────────────────────────────────
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ── Services ──────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<FlightService>();
 builder.Services.AddScoped<ULDService>();
+builder.Services.AddScoped<ULDPositionService>();          // ✅ Added missing
 builder.Services.AddScoped<CargoAllocationService>();
 builder.Services.AddScoped<CargoTrackingService>();
 builder.Services.AddScoped<WarehouseService>();
@@ -69,66 +73,65 @@ builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<AircraftLoadingZoneService>();
-builder.Services.AddScoped<WeightBalanceService>();
+
+// ── Hangfire ──────────────────────────────────────────────────────────────────
 builder.Services.AddHangfire(config =>
-config.UseSqlServerStorage(
-builder.Configuration
-.GetConnectionString(
-"DefaultConnection")));
+    config.UseSqlServerStorage(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services
-.AddHangfireServer();
+builder.Services.AddHangfireServer();
+builder.Services.AddScoped<BackgroundJobService>();
 
-builder.Services
-.AddScoped<BackgroundJobService>();
-builder.Services.AddAuthentication(
-JwtBearerDefaults.AuthenticationScheme)
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters =
-    new TokenValidationParameters
+// ── JWT Authentication ─────────────────────────────────────────────────────────
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-
-        ValidIssuer =
-        builder.Configuration["JwtSettings:Issuer"],
-
-        ValidAudience =
-        builder.Configuration["JwtSettings:Audience"],
-
-        IssuerSigningKey =
-        new SymmetricSecurityKey(
-        Encoding.UTF8.GetBytes(
-        builder.Configuration["JwtSettings:Secret"]!))
-    };
-});
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+            ValidAudience = builder.Configuration["JwtSettings:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(
+                    builder.Configuration["JwtSettings:Secret"]!))
+        };
+    });
 
 builder.Services.AddAuthorization();
 
+// ── CORS (for frontend) ───────────────────────────────────────────────────────
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
 
-
+// ── Controllers + JSON ────────────────────────────────────────────────────────
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler =
-         ReferenceHandler.IgnoreCycles;
-
-         options.JsonSerializerOptions.Converters.Add(
+            ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.Converters.Add(
             new JsonStringEnumConverter());
+        options.JsonSerializerOptions.DefaultIgnoreCondition =
+            JsonIgnoreCondition.WhenWritingNull;
     });
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1",
-        new Microsoft.OpenApi.Models.OpenApiInfo
-        {
-            Title = "Cargo Management API",
-            Version = "v1"
-        });
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "MS Airlines - Cargo Management API",
+        Version = "v1",
+        Description = "Complete Cargo Management System for MS Airlines"
+    });
 
     options.AddSecurityDefinition("Bearer",
         new Microsoft.OpenApi.Models.OpenApiSecurityScheme
@@ -147,13 +150,11 @@ builder.Services.AddSwaggerGen(options =>
             {
                 new Microsoft.OpenApi.Models.OpenApiSecurityScheme
                 {
-                    Reference =
-                        new Microsoft.OpenApi.Models.OpenApiReference
-                        {
-                            Type =
-                                Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
+                    Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                    {
+                        Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                        Id   = "Bearer"
+                    }
                 },
                 Array.Empty<string>()
             }
@@ -162,48 +163,39 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-QuestPDF.Settings.License =
-QuestPDF.Infrastructure
-.LicenseType.Community;
-// Configure the HTTP request pipeline.
+// ── Middleware Pipeline ────────────────────────────────────────────────────────
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json",
+            "MS Airlines Cargo API v1");
+        c.RoutePrefix = string.Empty; // Swagger at root
+    });
 }
+
+app.UseCors("AllowAll");
 app.UseHangfireDashboard("/hangfire");
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// ── Hangfire Recurring Jobs ───────────────────────────────────────────────────
+RecurringJob.AddOrUpdate<BackgroundJobService>(
+    "expire-bookings",
+    x => x.ExpirePendingBookings(),
+    Cron.Hourly);
 
-app.UseHangfireDashboard();
+RecurringJob.AddOrUpdate<BackgroundJobService>(
+    "daily-report",
+    x => x.SendDailyReport(),
+    Cron.Daily);
 
-RecurringJob.AddOrUpdate
-<BackgroundJobService>("expire-bookings",
-x => x
-.ExpirePendingBookings(),
+RecurringJob.AddOrUpdate<BackgroundJobService>(
+    "awb-update",
+    x => x.UpdateAWBDelivered(),
+    Cron.Hourly);
 
-Cron.Hourly);
-
-
-RecurringJob.AddOrUpdate
-<BackgroundJobService>(
-"daily-report",
-
-x => x
-.SendDailyReport(),
-
-Cron.Daily);
-
-
-RecurringJob.AddOrUpdate
-<BackgroundJobService>(
-"awb-update",
-
-x => x
-.UpdateAWBDelivered(),
-
-Cron.Hourly);
 app.Run();

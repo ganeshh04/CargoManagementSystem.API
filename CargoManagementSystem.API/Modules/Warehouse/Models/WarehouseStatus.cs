@@ -4,8 +4,10 @@
     {
         CheckedIn,
         Stored,
-        Scanned,
+        ReadyForLoading,
+        LoadedToFlight,
+        CheckedOut,
         Damaged,
-        Released
+        Missing
     }
 }

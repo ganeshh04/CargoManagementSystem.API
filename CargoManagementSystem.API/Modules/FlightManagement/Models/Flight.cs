@@ -11,32 +11,24 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.Models
         public int Id { get; set; }
 
         [Required]
-        public string FlightNumber { get; set; }
-            = string.Empty;
+        public string FlightNumber { get; set; } = string.Empty;
 
-        public string Origin { get; set; }
-            = string.Empty;
-
-        public string Destination { get; set; }
-            = string.Empty;
+        public string Origin { get; set; } = string.Empty;
+        public string Destination { get; set; } = string.Empty;
 
         public DateTime DepartureTime { get; set; }
-
         public DateTime ArrivalTime { get; set; }
 
-        public FlightStatus Status { get; set; }
-            = FlightStatus.Scheduled;
+        public FlightStatus Status { get; set; } = FlightStatus.Scheduled;
 
         public int AircraftId { get; set; }
 
         [ForeignKey(nameof(AircraftId))]
-        public Aircraft Aircraft { get; set; }
+        public Aircraft Aircraft { get; set; } = null!;
 
-        // Assigned cargo
-        public ICollection<Booking> Bookings
-        { get; set; } = new List<Booking>();
         public decimal RemainingCapacity { get; set; }
 
+        public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
         public ICollection<ULD> ULDs { get; set; } = new List<ULD>();
     }
 }

@@ -26,32 +26,39 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
 
         public decimal Weight { get; set; }
 
-        public BookingStatus BookingStatus { get; set; }
-            = BookingStatus.Pending;
+        public int Pieces { get; set; } = 1;
 
-        public DateTime BookingDate { get; set; }
-            = DateTime.UtcNow;
+        public string? CargoType { get; set; }
 
-        // Created by logged in user
+        public string? Description { get; set; }
+
+        public decimal ShippingCost { get; set; }
+
+        // ✅ Renamed from BookingStatus to Status for EF convention
+        public BookingStatus Status { get; set; } = BookingStatus.Pending;
+
+        public DateTime BookingDate { get; set; } = DateTime.UtcNow;
+
+        // Created by logged-in user
         public int? UserId { get; set; }
 
         [ForeignKey("UserId")]
-        public User User { get; set; }
+        public User? User { get; set; }
 
         public int? FlightId { get; set; }
 
+        [ForeignKey(nameof(FlightId))]
         public Flight? Flight { get; set; }
 
         public int? ULDId { get; set; }
 
+        [ForeignKey(nameof(ULDId))]
         public ULD? ULD { get; set; }
-
-        public decimal ShippingCost { get; set; }
 
         public int? CustomerId { get; set; }
 
         [ForeignKey(nameof(CustomerId))]
-        public Customer Customer { get; set; }
+        public Customer? Customer { get; set; }
 
         public Pricing? Pricing { get; set; }
     }

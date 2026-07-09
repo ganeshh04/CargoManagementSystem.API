@@ -3,9 +3,13 @@
     public enum SpecialCargoType
     {
         LiveAnimals,
-        Perishable,
-        Valuable,
+        Pharmaceuticals,
+        Perishables,
         HumanRemains,
-        Pharma
+        ValuableCargo,
+        OversizeFreight,
+        VehicleSpareparts,
+        Artwork,
+        Diplomail
     }
 }

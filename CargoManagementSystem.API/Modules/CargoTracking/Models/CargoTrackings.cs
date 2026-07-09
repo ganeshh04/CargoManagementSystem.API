@@ -1,5 +1,4 @@
-﻿using CargoManagementSystem.API.Modules.Bookings.Models;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CargoManagementSystem.API.Modules.CargoTracking.Models
 {
@@ -7,20 +6,16 @@ namespace CargoManagementSystem.API.Modules.CargoTracking.Models
     {
         public int Id { get; set; }
 
+        public string AWBNumber { get; set; } = string.Empty;
+
         public int BookingId { get; set; }
 
-        [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        public TrackingStatus Status { get; set; } = TrackingStatus.Received;
 
-        public TrackingStatus Status { get; set; }
+        public string Location { get; set; } = string.Empty;
 
-        public string Location { get; set; }
-            = string.Empty;
+        public string? Remarks { get; set; }
 
-        public string Remarks { get; set; }
-            = string.Empty;
-
-        public DateTime EventTime { get; set; }
-            = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

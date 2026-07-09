@@ -10,19 +10,16 @@ namespace CargoManagementSystem.API.Modules.PaymentManagement.Models
         public int InvoiceId { get; set; }
 
         [ForeignKey(nameof(InvoiceId))]
-        public Invoice Invoice { get; set; }
+        public Invoice Invoice { get; set; } = null!;
 
         public decimal Amount { get; set; }
 
-        public PaymentMethod Method
-        { get; set; }
+        public PaymentMethod Method { get; set; }
 
-        public string TransactionId
-        { get; set; }
-            = string.Empty;
+        public string? TransactionReference { get; set; }
 
-        public DateTime PaymentDate
-        { get; set; }
-            = DateTime.UtcNow;
+        public string? Remarks { get; set; }
+
+        public DateTime PaidAt { get; set; } = DateTime.UtcNow;
     }
 }

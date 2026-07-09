@@ -2,12 +2,13 @@
 {
     public enum AWBStatus
     {
-        Created,
-        CheckedIn,
-        AssignedToULD,
-        LoadedToFlight,
-        Departed,
-        Arrived,
-        Delivered
+        Issued,
+        InTransit,
+        Delivered,
+        OnHold,
+        Cancelled,
+
+        // Keep for backward compat
+        Created = Issued
     }
 }

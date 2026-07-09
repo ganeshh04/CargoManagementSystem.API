@@ -10,29 +10,25 @@ namespace CargoManagementSystem.API.Modules.DangerousGoods.Models
         public int BookingId { get; set; }
 
         [ForeignKey(nameof(BookingId))]
-        public Booking Booking { get; set; }
+        public Booking Booking { get; set; } = null!;
 
-        public DGClassification
-            Classification
-        { get; set; }
+        // UN number e.g. UN1234
+        public string UNNumber { get; set; } = string.Empty;
 
-        // Example: UN3480
-        public string UNNumber { get; set; }
-            = string.Empty;
+        public string ProperShippingName { get; set; } = string.Empty;
 
-        // ICAO packaging rules
-        public string PackagingInstruction
-        { get; set; }
-            = string.Empty;
+        public DGClassification Classification { get; set; }
 
-        public string Restrictions
-        { get; set; }
-            = string.Empty;
+        // Packing group I / II / III
+        public string PackingGroup { get; set; } = string.Empty;
 
-        public bool Approved { get; set; }
+        public decimal NetQuantity { get; set; }
 
-        public DateTime CreatedDate
-        { get; set; }
-            = DateTime.UtcNow;
+        public string PackageType { get; set; } = string.Empty;
+
+        // IATA DG Declaration signed
+        public bool DeclarationSigned { get; set; } = false;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

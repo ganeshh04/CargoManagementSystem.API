@@ -4,7 +4,8 @@
     {
         Pending,
         Paid,
-        PartiallyPaid,
-        Overdue
+        Overdue,
+        Cancelled,
+        Refunded
     }
 }
