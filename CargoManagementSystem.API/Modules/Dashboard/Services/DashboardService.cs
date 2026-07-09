@@ -1,127 +1,32 @@
-﻿using CargoManagementSystem.API.Data;
-using CargoManagementSystem.API.Modules.Dashboard.DTOs;
-using Microsoft.EntityFrameworkCore;
+﻿using CargoManagementSystem.API.Modules.Dashboard.DTOs;
+using CargoManagementSystem.API.Modules.Dashboard.Repository;
 
 namespace CargoManagementSystem.API.Modules.Dashboard.Services
 {
     public class DashboardService
     {
-        private readonly AppDbContext _context;
+        private readonly IDashboardRepository _repo;
+        private readonly ILogger<DashboardService> _logger;
 
         public DashboardService(
-            AppDbContext context)
+            IDashboardRepository repo,
+            ILogger<DashboardService> logger)
         {
-            _context = context;
+            _repo = repo;
+            _logger = logger;
         }
 
-        public async Task<DashboardDto>
-        GetDashboard()
+        public async Task<DashboardDto> GetDashboard()
         {
-            var totalBookings =
-                await _context.Bookings
-                .CountAsync();
+            var dashboard = await _repo.GetDashboardAsync();
 
-            var totalFlights =
-                await _context.Flights
-                .CountAsync();
+            _logger.LogInformation(
+                "Dashboard loaded: {Bookings} bookings, {Flights} flights, " +
+                "{FlightUtil}% flight utilization, {ULDUtil}% ULD utilization",
+                dashboard.TotalBookings, dashboard.TotalFlights,
+                dashboard.FlightUtilization, dashboard.ULDUtilization);
 
-            var totalULDs =
-                await _context.ULDs
-                .CountAsync();
-
-            var warehouseCount =
-                await _context
-                .WarehouseCargos
-                .CountAsync();
-
-            var revenue =
-                await _context.Bookings
-                .SumAsync(
-                x => x.ShippingCost);
-
-            var totalCapacity =
-                await _context.Flights
-                .SumAsync(
-                x => x.Aircraft
-                .CargoCapacity);
-
-            var remainingCapacity =
-                await _context.Flights
-                .SumAsync(
-                x => x.RemainingCapacity);
-
-            decimal flightUtilization = 0;
-
-            if (totalCapacity > 0)
-            {
-                flightUtilization =
-                ((totalCapacity -
-                remainingCapacity)
-                / totalCapacity)
-                * 100;
-            }
-
-            var totalULDCapacity =
-                await _context.ULDs
-                .SumAsync(
-                x => x.MaxWeight);
-
-            var currentULDWeight =
-                await _context.ULDs
-                .SumAsync(
-                x => x.CurrentWeight);
-
-            decimal uldUtilization = 0;
-
-            if (totalULDCapacity > 0)
-            {
-                uldUtilization =
-                (currentULDWeight /
-                totalULDCapacity)
-                * 100;
-            }
-
-            var shipmentSummary =
-                await _context.Bookings
-
-                .GroupBy(
-                x => x.BookingStatus)  
-
-                .Select(x => new
-                {
-                    Status = x.Key,
-
-                    Count = x.Count()
-                })
-                .ToListAsync();
-
-            return new DashboardDto
-            {
-                TotalBookings =
-                    totalBookings,
-
-                TotalFlights =
-                    totalFlights,
-
-                TotalULDs =
-                    totalULDs,
-
-                WarehouseCargoCount =
-                    warehouseCount,
-
-                FlightUtilization =
-                    Math.Round(
-                    flightUtilization, 2),
-
-                ULDUtilization =
-                    Math.Round(
-                    uldUtilization, 2),
-
-                ShipmentSummary =
-                    shipmentSummary,
-
-                Revenue = revenue
-            };
+            return dashboard;
         }
     }
 }

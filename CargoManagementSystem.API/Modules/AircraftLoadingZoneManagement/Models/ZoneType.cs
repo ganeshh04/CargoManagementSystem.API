@@ -2,8 +2,8 @@
 {
     public enum ZoneType
     {
-        ZoneA,
-        ZoneB,
-        ZoneC
+        ZoneA,  // Forward
+        ZoneB,  // Mid
+        ZoneC   // Aft
     }
 }
