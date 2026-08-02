@@ -21,7 +21,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.DTOs
         [StringLength(3, MinimumLength = 3, ErrorMessage = "Use 3-letter IATA code e.g. DXB")]
         public string Destination { get; set; } = string.Empty;
 
-        [Range(0.1, 10000, ErrorMessage = "Weight must be between 0.1 and 10,000 kg")]
         public decimal Weight { get; set; }
 
         [Range(1, 9999)]

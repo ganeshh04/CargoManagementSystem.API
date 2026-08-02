@@ -92,6 +92,34 @@ namespace CargoManagementSystem.API.Data
             modelBuilder.Entity<Booking>()
                 .Property(x => x.BookingStatus)
                 .HasConversion<string>();
+            // ── Booking indexes ───────────────────────────────────────────
+            modelBuilder.Entity<Booking>(entity =>
+            {
+                // Most-queried filter — staff filter by status constantly
+                entity.HasIndex(x => x.BookingStatus)
+                      .HasDatabaseName("IX_Bookings_Status");
+
+                // AWB lookup — public tracking, invoice generation, ops search
+                // Unique because no two bookings share an AWB
+                entity.HasIndex(x => x.AWBNumber)
+                      .IsUnique()
+                      .HasDatabaseName("IX_Bookings_AWBNumber");
+
+                // Customer history queries
+                entity.HasIndex(x => x.CustomerId)
+                      .HasDatabaseName("IX_Bookings_CustomerId");
+
+                // Flight manifest queries — which bookings are on this flight?
+                entity.HasIndex(x => x.FlightId)
+                      .HasDatabaseName("IX_Bookings_FlightId");
+
+                // Composite index — status + date together
+                // Used by: "show me all Pending bookings from this week"
+                // A composite index is faster than two separate indexes here
+                // because Postgres can satisfy both conditions in one index scan
+                entity.HasIndex(x => new { x.BookingStatus, x.BookingDate })
+                      .HasDatabaseName("IX_Bookings_Status_Date");
+            });
 
             // Booking → User
             modelBuilder.Entity<Booking>()

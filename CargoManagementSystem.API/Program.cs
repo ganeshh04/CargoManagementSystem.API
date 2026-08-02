@@ -1,4 +1,6 @@
+using CargoManagementSystem.API.Common.Middleware;
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.AIAssistant.Services;
 using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Repository;
 using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Services;
 using CargoManagementSystem.API.Modules.AircraftMaster.Repository;
@@ -12,6 +14,7 @@ using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Bookings.Services;
+using CargoManagementSystem.API.Modules.Bookings.Validators;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Repository;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services;
 using CargoManagementSystem.API.Modules.CargoAllocation.Repository;
@@ -51,15 +54,19 @@ using CargoManagementSystem.API.Modules.ULDPositionAssignment.Services;
 using CargoManagementSystem.API.Modules.Warehouse.Repository;
 using CargoManagementSystem.API.Modules.Warehouse.Services;
 using CargoManagementSystem.API.Modules.WeightBalanceManagement.Services;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,6 +104,7 @@ builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<DangerousGoodsService>();
 builder.Services.AddScoped<PublicTrackingService>();
+builder.Services.AddScoped<AIAssistantService>();
 
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<DashboardService>();
@@ -116,10 +124,15 @@ builder.Configuration
 "DefaultConnection")));*/
 
 
-builder.Services.AddHangfire(config =>
-    config.UsePostgreSqlStorage(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddHangfire(config =>
+    config.UsePostgreSqlStorage(builder.Configuration.GetConnectionString("DefaultConnection"))
+);
+
+
+/*config.UsePostgreSqlStorage(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
+*/
 builder.Services.AddScoped<BackgroundJobService>();
 
 //Repositories 
@@ -146,6 +159,8 @@ builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
 builder.Services.AddScoped<IDangerousGoodsRepository, DangerousGoodsRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateBookingValidator>();
 
 
 builder.Services.AddAuthentication(
@@ -236,6 +251,35 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("PublicApiPolicy", opt =>
+    {
+        opt.PermitLimit = 30;           // max 30 requests
+        opt.Window = TimeSpan.FromMinutes(1); // per minute
+        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        opt.QueueLimit = 0;            // no queuing — reject immediately
+    });
+
+    // What to return when rate limit is exceeded
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = 429;
+        await context.HttpContext.Response.WriteAsync(
+            "Too many requests. Please wait a moment before trying again.", token);
+    };
+});
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+});
+
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(options =>
+{
+    options.Level = System.IO.Compression.CompressionLevel.Fastest;
+});
 var app = builder.Build();
 
 
@@ -249,9 +293,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseResponseCompression();
+app.UseMiddleware<ResponseTimeMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseHangfireDashboard("/hangfire");
 app.UseHttpsRedirection();
+app.UseMiddleware<VisitorSessionMiddleware>();
 app.UseCors("AllowAngularDev");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

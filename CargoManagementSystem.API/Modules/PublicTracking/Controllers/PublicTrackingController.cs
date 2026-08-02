@@ -3,11 +3,14 @@ using CargoManagementSystem.API.Modules.PublicTracking.DTOs;
 using CargoManagementSystem.API.Modules.PublicTracking.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CargoManagementSystem.API.Modules.PublicTracking.Controllers
 {
     [Route("api/public/tracking")]
     [ApiController]
+    
+    [EnableRateLimiting("PublicApiPolicy")]
     public class PublicTrackingController : ControllerBase
     {
         private readonly PublicTrackingService _service;

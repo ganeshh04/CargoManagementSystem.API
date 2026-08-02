@@ -3,11 +3,13 @@ using CargoManagementSystem.API.Modules.PublicCapacity.DTOs;
 using CargoManagementSystem.API.Modules.PublicCapacity.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CargoManagementSystem.API.Modules.PublicCapacity.Controllers
 {
     [ApiController]
     [Route("api/public/capacity")]
+    [EnableRateLimiting("PublicApiPolicy")]
     public class PublicCapacityController : ControllerBase
     {
         private readonly PublicCapacityService _service;

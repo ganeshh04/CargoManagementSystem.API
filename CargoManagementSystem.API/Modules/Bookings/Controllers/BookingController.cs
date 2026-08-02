@@ -1,10 +1,13 @@
 ﻿using CargoManagementSystem.API.Common.Responses;
+using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Security.Claims;
+
 
 namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 {
@@ -14,32 +17,29 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
     public class BookingController : ControllerBase
     {
         private readonly BookingService _service;
+        
 
         public BookingController(BookingService service)
         {
             _service = service;
         }
 
-        // ── GET ALL ───────────────────────────────────────────────
-
-        /// <summary>
-        /// GET /api/bookings
-        /// Optional filters: ?status=Pending&flightId=1&customerId=2&from=2024-01-01&to=2024-12-31
-        /// </summary>
         [HttpGet]
-        [Authorize(Roles = "Admin,Manager,Staff")]
-        public async Task<ActionResult<ApiResponse<List<BookingResponseDto>>>> GetAll(
-            [FromQuery] BookingStatus? status,
-            [FromQuery] int? flightId,
-            [FromQuery] int? customerId,
-            [FromQuery] DateTime? from,
-            [FromQuery] DateTime? to)
+        [Authorize]
+        public async Task<ActionResult<ApiResponse<PagedResult<Booking>>>> GetBookings(
+                [FromQuery] int page = 1,
+                [FromQuery] int pageSize = 20,
+                [FromQuery] string? status = null,
+                [FromQuery] string? search = null)
         {
-            var bookings = await _service.GetAll(status, flightId, customerId, from, to);
-            var dtos = bookings.Select(BookingResponseDto.From).ToList();
+            // Guard against abuse — someone passing pageSize=100000
+            if (pageSize > 100) pageSize = 100;
+            if (page < 1) page = 1;
 
-            return Ok(ApiResponse<List<BookingResponseDto>>.Ok(
-                dtos, $"{dtos.Count} bookings found."));
+            var result = await _service.GetBookings(page, pageSize, status, search);
+
+            return Ok(ApiResponse<PagedResult<Booking>>.Ok(result,
+                $"{result.TotalCount} bookings found."));
         }
 
         // ── GET BY ID ─────────────────────────────────────────────
@@ -101,20 +101,19 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CREATE ────────────────────────────────────────────────
 
-        /// <summary>POST /api/bookings — create new booking</summary>
         [HttpPost]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> Create(
-            [FromBody] CreateBookingDto dto)
+        [Authorize]
+        public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking([FromBody] CreateBookingDto dto)
         {
-            var userId = GetUserId();
-            var booking = await _service.CreateBooking(dto, userId);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _service.CreateBooking(dto, userId);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = booking.Id },
-                ApiResponse<BookingResponseDto>.Ok(
-                    BookingResponseDto.From(booking),
-                    $"Booking {booking.AWBNumber} created successfully."));
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<Booking>.Fail(result.Errors));
+
+            return Ok(ApiResponse<Booking>.Ok(
+                result.Value!,
+                $"Booking {result.Value!.AWBNumber} created successfully."));
         }
 
         // ── UPDATE STATUS ─────────────────────────────────────────

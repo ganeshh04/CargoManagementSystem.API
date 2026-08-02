@@ -1,27 +1,6 @@
 namespace CargoManagementSystem.API.Common.Responses
 {
-    /// <summary>
-    /// Standard API response envelope used by ALL endpoints.
-    /// Every response returns: { success, message, data, errors, timestamp }
-    ///
-    /// Success example:
-    /// {
-    ///   "success": true,
-    ///   "message": "Booking created successfully.",
-    ///   "data": { ... },
-    ///   "errors": [],
-    ///   "timestamp": "2024-05-30T10:00:00Z"
-    /// }
-    ///
-    /// Error example:
-    /// {
-    ///   "success": false,
-    ///   "message": "Validation failed",
-    ///   "data": null,
-    ///   "errors": ["Weight must be > 0.", "Origin is required."],
-    ///   "timestamp": "2024-05-30T10:00:00Z"
-    /// }
-    /// </summary>
+    
     public class ApiResponse<T>
     {
         public bool Success { get; set; }

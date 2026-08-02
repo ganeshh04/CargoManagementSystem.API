@@ -1,3 +1,4 @@
+using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
@@ -33,22 +34,26 @@ namespace CargoManagementSystem.API.Modules.Bookings.Repository
                 .Include(x => x.Pricing)
                 .FirstOrDefaultAsync(x => x.AWBNumber == awbNumber);
         }
-
-        public async Task<List<Booking>> GetAllAsync(
-            BookingStatus? status = null,
-            int? flightId = null,
-            int? customerId = null,
-            DateTime? from = null,
-            DateTime? to = null)
+        public async Task<PagedResult<Booking>> GetAllAsync(
+     int page = 1,
+     int pageSize = 20,
+     string? status = null,
+     string? search = null,
+     int? flightId = null,
+     int? customerId = null,
+     DateTime? from = null,
+     DateTime? to = null)
         {
-            var query = _context.Bookings
-                .Include(x => x.Flight)
-                .Include(x => x.Customer)
-                .Include(x => x.Pricing)
-                .AsQueryable();
+            var query = _context.Bookings.AsQueryable();
 
-            if (status.HasValue)
-                query = query.Where(x => x.BookingStatus == status.Value);
+            if (!string.IsNullOrWhiteSpace(status) &&
+                Enum.TryParse<BookingStatus>(status, true, out var parsedStatus))
+                query = query.Where(x => x.BookingStatus == parsedStatus);
+
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(x =>
+                    x.AWBNumber.Contains(search) ||
+                    x.CustomerName.Contains(search));
 
             if (flightId.HasValue)
                 query = query.Where(x => x.FlightId == flightId.Value);
@@ -62,9 +67,21 @@ namespace CargoManagementSystem.API.Modules.Bookings.Repository
             if (to.HasValue)
                 query = query.Where(x => x.BookingDate <= to.Value);
 
-            return await query
+            var totalCount = await query.CountAsync();
+
+            var items = await query
                 .OrderByDescending(x => x.BookingDate)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            return new PagedResult<Booking>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
         public async Task<List<Booking>> GetByCustomerAsync(int customerId)
@@ -127,5 +144,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Repository
         {
             await _context.SaveChangesAsync();
         }
+
+        
     }
 }

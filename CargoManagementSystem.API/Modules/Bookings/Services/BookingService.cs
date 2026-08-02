@@ -1,10 +1,16 @@
 ﻿using CargoManagementSystem.API.Common.Exceptions;
+using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
+using CargoManagementSystem.API.Modules.Notifications.DTOs;
+using CargoManagementSystem.API.Modules.Notifications.Models;
+using CargoManagementSystem.API.Modules.Notifications.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Models;
 using Microsoft.EntityFrameworkCore;
+using Mscc.GenerativeAI.Types;
+using System.Net.NetworkInformation;
 
 namespace CargoManagementSystem.API.Modules.Bookings.Services
 {
@@ -13,68 +19,78 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
         private readonly IBookingRepository _repo;
         private readonly AppDbContext _context;
         private readonly ILogger<BookingService> _logger;
+        private readonly NotificationService _notificationService;
 
         public BookingService(
             IBookingRepository repo,
+             NotificationService notificationService,
             AppDbContext context,
             ILogger<BookingService> logger)
         {
             _repo = repo;
             _context = context;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
+        public async Task<PagedResult<Booking>> GetBookings(
+            int page = 1,
+            int pageSize = 20,
+            string? status = null,
+            string? search = null,
+            int? flightId = null,
+            int? customerId = null,
+            DateTime? from = null,
+            DateTime? to = null)
+        {
+            // Business rule: enforce max page size
+            // A client passing pageSize=100000 would kill the server
+            if (pageSize > 100) pageSize = 100;
+            if (pageSize < 1) pageSize = 10;
+            if (page < 1) page = 1;
+
+            // Business rule: date range sanity check
+            if (from.HasValue && to.HasValue && from > to)
+                throw new BusinessException("From date cannot be after To date.");
+
+            // Business rule: limit search term length to prevent abuse
+            if (!string.IsNullOrWhiteSpace(search) && search.Length > 100)
+                search = search.Substring(0, 100);
+
+            _logger.LogInformation(
+                "GetBookings: page={Page}, pageSize={PageSize}, status={Status}, search={Search}",
+                page, pageSize, status, search);
+
+            return await _repo.GetAllAsync(
+                page, pageSize, status, search,
+                flightId, customerId, from, to);
+        }
         // ── CREATE ────────────────────────────────────────────────
 
-        public async Task<Booking> CreateBooking(CreateBookingDto dto, int userId)
+        public async Task<Result<Booking>> CreateBooking(CreateBookingDto dto, int userId)
         {
-            // Validate inputs
-            var errors = new List<string>();
-
-            if (string.IsNullOrWhiteSpace(dto.CustomerName))
-                errors.Add("Customer name is required.");
-
-            if (string.IsNullOrWhiteSpace(dto.Origin))
-                errors.Add("Origin airport code is required.");
-
-            if (string.IsNullOrWhiteSpace(dto.Destination))
-                errors.Add("Destination airport code is required.");
-
-            if (dto.Origin?.ToUpper() == dto.Destination?.ToUpper())
-                errors.Add("Origin and destination cannot be the same.");
-
-            if (dto.Weight <= 0)
-                errors.Add("Weight must be greater than 0 kg.");
-
-            if (dto.Weight > 10000)
-                errors.Add("Weight cannot exceed 10,000 kg per booking.");
-
-            if (dto.Pieces <= 0)
-                errors.Add("Pieces must be at least 1.");
-
-            if (errors.Any())
-                throw new ValidationException(errors);
 
             // Validate flight if provided
             if (dto.FlightId.HasValue)
             {
-                var flight = await _context.Flights
-                    .FirstOrDefaultAsync(x => x.Id == dto.FlightId)
-                    ?? throw new NotFoundException("Flight", dto.FlightId);
+                var flight = await _context.Flights.FirstOrDefaultAsync(x => x.Id == dto.FlightId);
+
+                if (flight == null)
+                    return Result<Booking>.Fail($"Flight {dto.FlightId} not found.");
 
                 if (flight.Status == FlightManagement.Models.FlightStatus.Cancelled)
-                    throw new BusinessException(
+                    return Result<Booking>.Fail(
                         $"Cannot book on flight {flight.FlightNumber} — it is Cancelled.");
 
                 if (flight.Status == FlightManagement.Models.FlightStatus.Departed ||
                     flight.Status == FlightManagement.Models.FlightStatus.Arrived)
-                    throw new BusinessException(
+                    return Result<Booking>.Fail(
                         $"Cannot book on flight {flight.FlightNumber} — it has already {flight.Status}.");
 
                 if (flight.RemainingCapacity < dto.Weight)
-                    throw new BusinessException(
+                    return Result<Booking>.Fail(
                         $"Insufficient capacity on {flight.FlightNumber}. " +
-                        $"Available: {flight.RemainingCapacity} kg, Requested: {dto.Weight} kg.");
+                        $"Available: {flight.RemainingCapacity}kg, Requested: {dto.Weight}kg.");
 
                 // Deduct capacity
                 flight.RemainingCapacity -= dto.Weight;
@@ -84,10 +100,10 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             if (dto.CustomerId.HasValue)
             {
                 var exists = await _context.Customers
-                    .AnyAsync(x => x.Id == dto.CustomerId && x.IsActive);
+        .AnyAsync(x => x.Id == dto.CustomerId && x.IsActive);
 
                 if (!exists)
-                    throw new NotFoundException("Customer", dto.CustomerId);
+                    return Result<Booking>.Fail($"Customer {dto.CustomerId} not found or inactive.");
             }
 
             // Auto-calculate pricing
@@ -100,49 +116,82 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
             // Use provided ShippingCost if given, otherwise auto-calculate
             decimal finalCost = dto.ShippingCost > 0 ? dto.ShippingCost : total;
-
-            var booking = new Booking
+            try
             {
-                AWBNumber = GenerateAWBNumber(),
-                CustomerName = dto.CustomerName.Trim(),
-                Origin = dto.Origin!.Trim().ToUpper(),
-                Destination = dto.Destination!.Trim().ToUpper(),
-                Weight = dto.Weight,
-                Pieces = dto.Pieces,
-                CargoType = dto.CargoType,
-                Description = dto.Description,
-                ShippingCost = finalCost,
-                BookingStatus = BookingStatus.Pending,
-                BookingDate = DateTime.UtcNow,
-                UserId = userId,
-                FlightId = dto.FlightId,
-                CustomerId = dto.CustomerId,
-                ULDId = dto.ULDId
-            };
 
-            await _repo.AddAsync(booking);
-            await _repo.SaveChangesAsync();
+                var awbNumber = GenerateAWBNumber();
 
-            // Auto-create pricing record
-            var pricing = new Pricing
+                var booking = new Booking
+                {
+                    AWBNumber = awbNumber,
+                    CustomerName = dto.CustomerName,
+                    Origin = dto.Origin.Trim().ToUpper(),
+                    Destination = dto.Destination.Trim().ToUpper(),
+                    Weight = dto.Weight,
+                    Pieces = dto.Pieces,
+                    CargoType = dto.CargoType,
+                    Description = dto.Description,
+                    ShippingCost = dto.ShippingCost,
+                    BookingStatus = BookingStatus.Pending,
+                    BookingDate = DateTime.UtcNow,
+                    UserId = userId,
+                    FlightId = dto.FlightId == 0 ? null : dto.FlightId,
+                    ULDId = dto.ULDId == 0 ? null : dto.ULDId,
+                    CustomerId = dto.CustomerId == 0 ? null : dto.CustomerId
+                };
+                _context.Bookings.Add(booking);
+
+                await _context.SaveChangesAsync();
+
+                await _repo.AddAsync(booking);
+                await _repo.SaveChangesAsync();
+
+                // Auto-create pricing record
+                var pricing = new Pricing
+                {
+                    BookingId = booking.Id,
+                    RatePerKg = ratePerKg,
+                    WeightCharge = weightCharge,
+                    FuelSurcharge = fuel,
+                    Tax = tax,
+                    TotalAmount = finalCost,
+                    CreatedDate = DateTime.UtcNow
+                };
+
+                _context.Pricings.Add(pricing);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Booking {AWB} created by User {UserId} — {Weight}kg {Origin}→{Destination}",
+                    booking.AWBNumber, userId, dto.Weight, booking.Origin, booking.Destination);
+
+                try
+                {
+                    foreach (var role in new[] { "Admin", "Manager" })
+                    {
+                        await _notificationService.Broadcast(new BroadcastNotificationDto
+                        {
+                            Title = $"New Booking — {booking.AWBNumber}",
+                            Message = $"{booking.CustomerName} | {booking.Origin}→{booking.Destination} | {booking.Weight}kg",
+                            Type = NotificationType.BookingUpdate,
+                            Role = role
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Don't fail the booking if notification fails
+                    _logger.LogWarning("Failed to send booking notification: {Error}", ex.Message);
+                }
+
+                return Result<Booking>.Ok(booking);
+
+            }
+            catch (Exception ex)
             {
-                BookingId = booking.Id,
-                RatePerKg = ratePerKg,
-                WeightCharge = weightCharge,
-                FuelSurcharge = fuel,
-                Tax = tax,
-                TotalAmount = finalCost,
-                CreatedDate = DateTime.UtcNow
-            };
-
-            _context.Pricings.Add(pricing);
-            await _context.SaveChangesAsync();
-
-            _logger.LogInformation(
-                "Booking {AWB} created by User {UserId} — {Weight}kg {Origin}→{Destination}",
-                booking.AWBNumber, userId, dto.Weight, booking.Origin, booking.Destination);
-
-            return booking;
+                _logger.LogError(ex, "Failed to create booking for {Customer}", dto.CustomerName);
+                return Result<Booking>.Fail("An unexpected error occurred creating the booking.");
+            }
         }
 
         // ── READ ──────────────────────────────────────────────────
@@ -157,16 +206,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
         {
             return await _repo.GetByAWBNumberAsync(awbNumber)
                 ?? throw new NotFoundException($"Booking with AWB '{awbNumber}' not found.");
-        }
-
-        public async Task<List<Booking>> GetAll(
-            BookingStatus? status = null,
-            int? flightId = null,
-            int? customerId = null,
-            DateTime? from = null,
-            DateTime? to = null)
-        {
-            return await _repo.GetAllAsync(status, flightId, customerId, from, to);
         }
 
         public async Task<List<Booking>> GetByCustomer(int customerId)
@@ -205,9 +244,17 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
             booking.BookingStatus = newStatus;
             await _repo.SaveChangesAsync();
-
             _logger.LogInformation(
                 "Booking {Id} status → {Status}", id, newStatus);
+            if (booking.UserId.HasValue)
+            {
+                await _notificationService.NotifyUser(
+                    booking.UserId.Value,
+                    $"Booking {booking.AWBNumber} — status updated",
+                    $"New status: {newStatus}",
+                    NotificationType.BookingUpdate,
+                    $"/bookings/{booking.Id}");
+            }
 
             return booking;
         }
@@ -271,8 +318,14 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
             booking.BookingStatus = BookingStatus.Cancelled;
             await _repo.SaveChangesAsync();
-
             _logger.LogInformation("Booking {AWB} cancelled", booking.AWBNumber);
+            await _notificationService.Broadcast(new BroadcastNotificationDto
+            {
+                Title = $"Booking Cancelled — {booking.AWBNumber}",
+                Message = $"{booking.CustomerName} | {booking.Origin}→{booking.Destination}",
+                Type = NotificationType.Alert,
+                Role = "Manager"
+            });
             return $"Booking {booking.AWBNumber} cancelled successfully.";
         }
 

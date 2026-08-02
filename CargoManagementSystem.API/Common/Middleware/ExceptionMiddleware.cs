@@ -5,14 +5,7 @@ using System.Text.Json;
 
 namespace CargoManagementSystem.API.Common.Middleware
 {
-    /// <summary>
-    /// Catches every unhandled exception in the app.
-    /// Maps each exception type to the correct HTTP status code.
-    /// Returns a clean ApiResponse — never leaks stack traces to clients.
-    ///
-    /// Register in Program.cs as the FIRST middleware:
-    ///   app.UseGlobalExceptionHandler();
-    /// </summary>
+    
     public class ExceptionMiddleware
     {
         private readonly RequestDelegate _next;

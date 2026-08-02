@@ -418,13 +418,25 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("AWBNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Bookings_AWBNumber");
 
-                    b.HasIndex("FlightId");
+                    b.HasIndex("BookingStatus")
+                        .HasDatabaseName("IX_Bookings_Status");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_Bookings_CustomerId");
+
+                    b.HasIndex("FlightId")
+                        .HasDatabaseName("IX_Bookings_FlightId");
 
                     b.HasIndex("ULDId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("BookingStatus", "BookingDate")
+                        .HasDatabaseName("IX_Bookings_Status_Date");
 
                     b.ToTable("Bookings");
                 });
@@ -883,19 +895,38 @@ namespace CargoManagementSystem.API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreatedDate")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Message")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RelatedEntityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelatedEntityType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
 
                     b.Property<int>("UserId")
                         .HasColumnType("integer");

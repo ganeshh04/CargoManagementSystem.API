@@ -1,3 +1,4 @@
+using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 
@@ -11,8 +12,11 @@ namespace CargoManagementSystem.API.Modules.Bookings.Repository
     {
         Task<Booking?> GetByIdAsync(int id);
         Task<Booking?> GetByAWBNumberAsync(string awbNumber);
-        Task<List<Booking>> GetAllAsync(
-            BookingStatus? status = null,
+        Task<PagedResult<Booking>> GetAllAsync(
+            int page = 1,
+            int pageSize = 20,
+            string? status = null,
+            string? search = null,
             int? flightId = null,
             int? customerId = null,
             DateTime? from = null,
