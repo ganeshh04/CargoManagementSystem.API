@@ -119,6 +119,8 @@ namespace CargoManagementSystem.API.Data
                 // because Postgres can satisfy both conditions in one index scan
                 entity.HasIndex(x => new { x.BookingStatus, x.BookingDate })
                       .HasDatabaseName("IX_Bookings_Status_Date");
+
+                entity.UseXminAsConcurrencyToken();
             });
 
             // Booking → User

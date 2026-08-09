@@ -125,15 +125,18 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         [HttpPatch("{id:int}/status")]
         [Authorize(Roles = "Admin,Manager,Staff")]
         public async Task<ActionResult<ApiResponse<BookingResponseDto>>> UpdateStatus(
-            int id,
-            [FromBody] UpdateBookingDto dto)
+     int id,
+     [FromBody] UpdateBookingDto dto)
         {
-            var booking = await _service.UpdateStatus(id, dto.BookingStatus);
+            var result = await _service.UpdateStatus(id, dto.BookingStatus);
+
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<BookingResponseDto>.Fail(result.Errors));
+
             return Ok(ApiResponse<BookingResponseDto>.Ok(
-                BookingResponseDto.From(booking),
+                BookingResponseDto.From(result.Value!),
                 $"Status updated to {dto.BookingStatus}."));
         }
-
         // ── ASSIGN TO FLIGHT ──────────────────────────────────────
 
         /// <summary>

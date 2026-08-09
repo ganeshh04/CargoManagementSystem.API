@@ -404,6 +404,9 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<int>("Pieces")
                         .HasColumnType("integer");
 
+                    b.Property<long>("RowVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal>("ShippingCost")
                         .HasColumnType("numeric");
 
@@ -415,6 +418,12 @@ namespace CargoManagementSystem.API.Migrations
 
                     b.Property<decimal>("Weight")
                         .HasColumnType("numeric");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

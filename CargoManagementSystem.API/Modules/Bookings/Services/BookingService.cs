@@ -225,38 +225,50 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         // ── UPDATE ────────────────────────────────────────────────
 
-        public async Task<Booking> UpdateStatus(int id, BookingStatus newStatus)
+        public async Task<Result<Booking>> UpdateStatus(int id, BookingStatus newStatus)
         {
-            var booking = await _repo.GetByIdAsync(id)
-                ?? throw new NotFoundException("Booking", id);
+            var booking = await _repo.GetByIdAsync(id);
+            if (booking == null)
+                return Result<Booking>.Fail($"Booking {id} not found.");
 
-            // Business rules for status transitions
+            // Business rules
             if (booking.BookingStatus == BookingStatus.Cancelled)
-                throw new BusinessException("Cannot update a cancelled booking.");
+                return Result<Booking>.Fail("Cannot update a cancelled booking.");
 
             if (booking.BookingStatus == BookingStatus.Delivered)
-                throw new BusinessException("Cannot change status of a delivered booking.");
+                return Result<Booking>.Fail("Cannot change status of a delivered booking.");
 
             if (newStatus == BookingStatus.Delivered &&
                 booking.BookingStatus != BookingStatus.InTransit)
-                throw new BusinessException(
+                return Result<Booking>.Fail(
                     "Booking must be InTransit before marking as Delivered.");
 
             booking.BookingStatus = newStatus;
-            await _repo.SaveChangesAsync();
-            _logger.LogInformation(
-                "Booking {Id} status → {Status}", id, newStatus);
-            if (booking.UserId.HasValue)
-            {
-                await _notificationService.NotifyUser(
-                    booking.UserId.Value,
-                    $"Booking {booking.AWBNumber} — status updated",
-                    $"New status: {newStatus}",
-                    NotificationType.BookingUpdate,
-                    $"/bookings/{booking.Id}");
-            }
 
-            return booking;
+            try
+            {
+                await _repo.SaveChangesAsync();
+
+                if (booking.UserId.HasValue)
+                {
+                    await _notificationService.NotifyUser(
+                        booking.UserId.Value,
+                        $"Booking {booking.AWBNumber} — status updated",
+                        $"New status: {newStatus}",
+                        NotificationType.BookingUpdate,
+                        $"/bookings/{booking.Id}");
+                }
+
+                return Result<Booking>.Ok(booking);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Two users edited the same booking simultaneously
+                // The second save is rejected — no data corruption
+                return Result<Booking>.Fail(
+                    "This booking was modified by another user. " +
+                    "Please refresh and try again.");
+            }
         }
 
         public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)

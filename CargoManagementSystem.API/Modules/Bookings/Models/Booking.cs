@@ -60,5 +60,10 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
         public Customer? Customer { get; set; }
 
         public Pricing? Pricing { get; set; }
+
+        // Optimistic concurrency token
+        // Postgres xmin is a built-in system column — no migration needed
+        // EF Core uses this to detect concurrent modifications
+        public uint RowVersion { get; set; }
     }
 }
