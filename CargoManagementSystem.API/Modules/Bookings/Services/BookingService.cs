@@ -8,6 +8,7 @@ using CargoManagementSystem.API.Modules.Notifications.DTOs;
 using CargoManagementSystem.API.Modules.Notifications.Models;
 using CargoManagementSystem.API.Modules.Notifications.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Models;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Mscc.GenerativeAI.Types;
 using System.Net.NetworkInformation;
@@ -20,17 +21,21 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
         private readonly AppDbContext _context;
         private readonly ILogger<BookingService> _logger;
         private readonly NotificationService _notificationService;
+   
 
         public BookingService(
             IBookingRepository repo,
              NotificationService notificationService,
             AppDbContext context,
-            ILogger<BookingService> logger)
+            ILogger<BookingService> logger
+               )
         {
             _repo = repo;
             _context = context;
             _notificationService = notificationService;
             _logger = logger;
+            
+        
         }
 
         public async Task<PagedResult<Booking>> GetBookings(
@@ -69,7 +74,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         public async Task<Result<Booking>> CreateBooking(CreateBookingDto dto, int userId)
         {
-
+           
             // Validate flight if provided
             if (dto.FlightId.HasValue)
             {
@@ -95,6 +100,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                 // Deduct capacity
                 flight.RemainingCapacity -= dto.Weight;
             }
+           
 
             // Validate customer if provided
             if (dto.CustomerId.HasValue)
@@ -143,8 +149,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
                 await _context.SaveChangesAsync();
 
-                await _repo.AddAsync(booking);
-                await _repo.SaveChangesAsync();
+               // await _repo.AddAsync(booking);
+               // await _repo.SaveChangesAsync();
 
                 // Auto-create pricing record
                 var pricing = new Pricing

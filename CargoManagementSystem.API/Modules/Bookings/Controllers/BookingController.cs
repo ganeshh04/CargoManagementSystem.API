@@ -1,5 +1,6 @@
 ﻿using CargoManagementSystem.API.Common.Responses;
 using CargoManagementSystem.API.Common.Results;
+using CargoManagementSystem.API.Common.Services;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Services;
@@ -17,11 +18,12 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
     public class BookingController : ControllerBase
     {
         private readonly BookingService _service;
-        
+        private readonly IdempotencyService _idempotencyService;
 
-        public BookingController(BookingService service)
+        public BookingController(BookingService service, IdempotencyService idempotencyService)
         {
             _service = service;
+            _idempotencyService = idempotencyService;
         }
 
         [HttpGet]
@@ -101,7 +103,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CREATE ────────────────────────────────────────────────
 
-        [HttpPost]
+        /*[HttpPost]
         [Authorize]
         public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking([FromBody] CreateBookingDto dto)
         {
@@ -114,8 +116,53 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
             return Ok(ApiResponse<Booking>.Ok(
                 result.Value!,
                 $"Booking {result.Value!.AWBNumber} created successfully."));
-        }
+        }*/
+        [HttpPost]
+        [Authorize]
+        public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking(
+     [FromBody] CreateBookingDto dto,
+     [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey)
+        {
+            string? requestHash = null;
 
+            // Check for duplicate request
+            if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            {
+                requestHash = _idempotencyService.ComputeHash(dto);
+                var existing = await _idempotencyService.GetExistingRecord(idempotencyKey);
+
+                if (existing != null)
+                {
+                    // Same key, different payload — don't replay, flag it
+                    if (existing.RequestHash != requestHash)
+                    {
+                        return Conflict(ApiResponse<Booking>.Fail(
+                            new List<string> { "Idempotency-Key was already used with a different request." }));
+                    }
+
+                    // Return the stored response — don't create again
+                    var cachedResponse = System.Text.Json.JsonSerializer
+                        .Deserialize<ApiResponse<Booking>>(existing.Response);
+                    return StatusCode(existing.StatusCode, cachedResponse);
+                }
+            }
+
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _service.CreateBooking(dto, userId);
+
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<Booking>.Fail(result.Errors));
+
+            var response = ApiResponse<Booking>.Ok(
+                result.Value!,
+                $"Booking {result.Value!.AWBNumber} created successfully.");
+
+            // Save the response for future duplicate requests
+            if (!string.IsNullOrWhiteSpace(idempotencyKey))
+                await _idempotencyService.SaveRecord(idempotencyKey, requestHash!, response, 200);
+
+            return Ok(response);
+        }
         // ── UPDATE STATUS ─────────────────────────────────────────
 
         /// <summary>

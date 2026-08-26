@@ -12,16 +12,14 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
     {
         public int Id { get; set; }
 
-        [Required]
         public string AWBNumber { get; set; } = string.Empty;
 
-        [Required]
         public string CustomerName { get; set; } = string.Empty;
 
-        [Required]
+       
         public string Origin { get; set; } = string.Empty;
 
-        [Required]
+        
         public string Destination { get; set; } = string.Empty;
 
         public decimal Weight { get; set; }
@@ -41,22 +39,21 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
         // Created by logged-in user
         public int? UserId { get; set; }
 
-        [ForeignKey("UserId")]
+       
         public User? User { get; set; }
 
         public int? FlightId { get; set; }
 
-        [ForeignKey(nameof(FlightId))]
+     
         public Flight? Flight { get; set; }
 
         public int? ULDId { get; set; }
 
-        [ForeignKey(nameof(ULDId))]
         public ULD? ULD { get; set; }
 
         public int? CustomerId { get; set; }
 
-        [ForeignKey(nameof(CustomerId))]
+       
         public Customer? Customer { get; set; }
 
         public Pricing? Pricing { get; set; }

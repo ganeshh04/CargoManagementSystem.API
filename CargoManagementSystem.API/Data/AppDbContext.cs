@@ -1,4 +1,5 @@
-﻿using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models;
+﻿using CargoManagementSystem.API.Common.Models;
+using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Models;
 using CargoManagementSystem.API.Modules.AircraftMaster.Models;
 using CargoManagementSystem.API.Modules.AirportMaster.Models;
 using CargoManagementSystem.API.Modules.Authentication.Models;
@@ -57,6 +58,7 @@ namespace CargoManagementSystem.API.Data
         public DbSet<AircraftLoadingZone> AircraftLoadingZones { get; set; }
         public DbSet<WeightBalance> WeightBalances { get; set; }
         public DbSet<ULDPosition> ULDPositions { get; set; }
+        public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -242,6 +244,20 @@ namespace CargoManagementSystem.API.Data
             modelBuilder.Entity<ULDPosition>()
                 .Property(x => x.Position)
                 .HasConversion<string>();
+            // ── IdempotencyRecord ─────────────────────────────────
+            modelBuilder.Entity<IdempotencyRecord>(entity =>
+            {
+                entity.HasKey(e => e.Key);
+                entity.Property(e => e.Key).HasMaxLength(200);
+                entity.Property(e => e.RequestHash).IsRequired().HasMaxLength(64); // SHA256 hex
+                entity.Property(e => e.Response).HasColumnType("text");
+                entity.Property(e => e.StatusCode).IsRequired();
+                entity.Property(e => e.CreatedAt).IsRequired();
+                entity.Property(e => e.ExpiresAt).IsRequired();
+                entity.HasIndex(e => e.ExpiresAt); // for cleanup job scan
+            });
+
+            base.OnModelCreating(modelBuilder);
 
             base.OnModelCreating(modelBuilder);
         }

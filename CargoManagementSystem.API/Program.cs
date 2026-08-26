@@ -1,4 +1,5 @@
 using CargoManagementSystem.API.Common.Middleware;
+using CargoManagementSystem.API.Common.Services;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.AIAssistant.Services;
 using CargoManagementSystem.API.Modules.AircraftLoadingZoneManagement.Repository;
@@ -115,6 +116,7 @@ builder.Services.AddScoped<SpecialCargoService>();
 builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<PublicCapacityService>();
 builder.Services.AddScoped<PublicQuoteService>();
+builder.Services.AddScoped<IdempotencyService>();
 builder.Services.AddMemoryCache();
 /*
 builder.Services.AddHangfire(config =>
@@ -205,7 +207,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler =
-         ReferenceHandler.IgnoreCycles;
+            System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
 
          options.JsonSerializerOptions.Converters.Add(
             new JsonStringEnumConverter());
@@ -307,6 +309,11 @@ app.MapControllers();
 
 
 app.UseHangfireDashboard();
+
+RecurringJob.AddOrUpdate<IdempotencyService>(
+    "cleanup-expired-idempotency-records",
+    service => service.CleanupExpiredAsync(),
+    Cron.Hourly);
 
 RecurringJob.AddOrUpdate
 <BackgroundJobService>("expire-bookings",

@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CargoManagementSystem.API/CargoManagementSystem.API.csproj" />
+  <Project Path="CargoManagementSystem.Tests/CargoManagementSystem.Tests.csproj" Id="76418026-aca5-4f7c-bc9a-13326c359a50" />
 </Solution>

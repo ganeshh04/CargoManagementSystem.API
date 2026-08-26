@@ -1,6 +1,7 @@
 ﻿using CargoManagementSystem.API.Modules.Bookings.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace CargoManagementSystem.API.Modules.PricingManagement.Models
 {
@@ -11,6 +12,7 @@ namespace CargoManagementSystem.API.Modules.PricingManagement.Models
         public int BookingId { get; set; }
 
         [ForeignKey(nameof(BookingId))]
+        [JsonIgnore]
         public Booking Booking { get; set; } = null!;
 
         // Base rate per kg

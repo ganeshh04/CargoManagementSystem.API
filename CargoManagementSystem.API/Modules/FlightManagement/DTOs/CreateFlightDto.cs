@@ -7,25 +7,17 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.DTOs
 
     public class CreateFlightDto
     {
-        [Required(ErrorMessage = "Flight number is required")]
-        [StringLength(10)]
+    
         public string FlightNumber { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Origin is required")]
-        [StringLength(3, MinimumLength = 3, ErrorMessage = "Use 3-letter IATA code e.g. KUL")]
         public string Origin { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "Destination is required")]
-        [StringLength(3, MinimumLength = 3, ErrorMessage = "Use 3-letter IATA code e.g. LHR")]
+        
         public string Destination { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Departure time is required")]
         public DateTime DepartureTime { get; set; }
 
-        [Required(ErrorMessage = "Arrival time is required")]
         public DateTime ArrivalTime { get; set; }
 
-        [Required(ErrorMessage = "Aircraft is required")]
         public int AircraftId { get; set; }
     }
 
