@@ -47,14 +47,27 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         // ── GET BY ID ─────────────────────────────────────────────
 
         /// <summary>GET /api/bookings/{id}</summary>
+
+
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(int id)
+        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(
+    int id,
+    [FromHeader(Name = "If-None-Match")] string? ifNoneMatch)
         {
             var booking = await _service.GetById(id);
+
+            var etag = $"\"{booking.RowVersion}\"";
+
+            if (!string.IsNullOrEmpty(ifNoneMatch) && ifNoneMatch == etag)
+            {
+                return StatusCode(StatusCodes.Status304NotModified);
+            }
+
+            Response.Headers.ETag = etag;
+
             return Ok(ApiResponse<BookingResponseDto>.Ok(
                 BookingResponseDto.From(booking)));
         }
-
         // ── GET BY AWB ────────────────────────────────────────────
 
         /// <summary>GET /api/bookings/awb/{awbNumber} — track by AWB (public)</summary>
@@ -103,20 +116,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CREATE ────────────────────────────────────────────────
 
-        /*[HttpPost]
-        [Authorize]
-        public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking([FromBody] CreateBookingDto dto)
-        {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await _service.CreateBooking(dto, userId);
-
-            if (!result.IsSuccess)
-                return BadRequest(ApiResponse<Booking>.Fail(result.Errors));
-
-            return Ok(ApiResponse<Booking>.Ok(
-                result.Value!,
-                $"Booking {result.Value!.AWBNumber} created successfully."));
-        }*/
+        
         [HttpPost]
         [Authorize]
         public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking(

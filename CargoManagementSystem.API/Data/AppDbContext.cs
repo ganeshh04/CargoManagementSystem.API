@@ -122,7 +122,12 @@ namespace CargoManagementSystem.API.Data
                 entity.HasIndex(x => new { x.BookingStatus, x.BookingDate })
                       .HasDatabaseName("IX_Bookings_Status_Date");
 
-                entity.UseXminAsConcurrencyToken();
+                //entity.UseXminAsConcurrencyToken();
+                entity.Property(b => b.RowVersion)
+                    .HasColumnName("xmin")
+                    .HasColumnType("xid")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .IsConcurrencyToken();
             });
 
             // Booking → User
