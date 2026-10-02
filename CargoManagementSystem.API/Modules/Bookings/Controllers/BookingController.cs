@@ -46,7 +46,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── GET BY ID ─────────────────────────────────────────────
 
-        /// <summary>GET /api/bookings/{id}</summary>
 
 
         [HttpGet("{id:int}")]
@@ -70,7 +69,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         }
         // ── GET BY AWB ────────────────────────────────────────────
 
-        /// <summary>GET /api/bookings/awb/{awbNumber} — track by AWB (public)</summary>
         [HttpGet("awb/{awbNumber}")]
         [AllowAnonymous]
         public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetByAWB(string awbNumber)
@@ -82,7 +80,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── GET SUMMARY ───────────────────────────────────────────
 
-        /// <summary>GET /api/bookings/summary — dashboard stats</summary>
         [HttpGet("summary")]
         [Authorize(Roles = "Admin,Manager")]
         public async Task<ActionResult<ApiResponse<BookingSummaryDto>>> Summary()
@@ -186,10 +183,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         }
         // ── ASSIGN TO FLIGHT ──────────────────────────────────────
 
-        /// <summary>
-        /// PATCH /api/bookings/{id}/assign-flight
-        /// Body: { "flightId": 1, "uldId": 2 }
-        /// </summary>
+        
         [HttpPatch("{id:int}/assign-flight")]
         [Authorize(Roles = "Admin,Manager")]
         public async Task<ActionResult<ApiResponse<BookingResponseDto>>> AssignFlight(
@@ -204,7 +198,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CANCEL ────────────────────────────────────────────────
 
-        /// <summary>DELETE /api/bookings/{id}/cancel</summary>
         [HttpDelete("{id:int}/cancel")]
         public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
         {

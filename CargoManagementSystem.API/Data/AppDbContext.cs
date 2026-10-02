@@ -94,6 +94,10 @@ namespace CargoManagementSystem.API.Data
             modelBuilder.Entity<Booking>()
                 .Property(x => x.BookingStatus)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<Booking>()
+    .Property(x => x.ShippingSpeed)
+    .HasConversion<string>();
             // ── Booking indexes ───────────────────────────────────────────
             modelBuilder.Entity<Booking>(entity =>
             {

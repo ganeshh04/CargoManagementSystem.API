@@ -35,6 +35,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.DTOs
 
         public int? FlightId { get; set; }
 
+        public ShippingSpeed ShippingSpeed { get; set; } = ShippingSpeed.Standard;
         public int? ULDId { get; set; }
     }
 
@@ -73,6 +74,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.DTOs
         public string? ULDNumber { get; set; }
         public string? CustomerEmail { get; set; }
         public decimal? TotalAmount { get; set; }
+        public string ShippingSpeed { get; set; } = string.Empty;
 
         public static BookingResponseDto From(Booking b) => new()
         {
@@ -91,7 +93,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.DTOs
             FlightNumber = b.Flight?.FlightNumber,
             ULDNumber = b.ULD?.ULDNumber,
             CustomerEmail = b.Customer?.Email,
-            TotalAmount = b.Pricing?.TotalAmount
+            TotalAmount = b.Pricing?.TotalAmount,
+            ShippingSpeed = b.ShippingSpeed.ToString()
         };
     }
 

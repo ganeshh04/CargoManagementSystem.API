@@ -39,6 +39,7 @@ using CargoManagementSystem.API.Modules.PaymentManagement.Repository;
 using CargoManagementSystem.API.Modules.PaymentManagement.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Repository;
 using CargoManagementSystem.API.Modules.PricingManagement.Services;
+using CargoManagementSystem.API.Modules.PricingManagement.Strategies;
 using CargoManagementSystem.API.Modules.PublicCapacity.Services;
 using CargoManagementSystem.API.Modules.PublicTracking.Services;
 using CargoManagementSystem.API.Modules.RevenueManagement.Repository;
@@ -117,6 +118,10 @@ builder.Services.AddScoped<WeightBalanceService>();
 builder.Services.AddScoped<PublicCapacityService>();
 builder.Services.AddScoped<PublicQuoteService>();
 builder.Services.AddScoped<IdempotencyService>();
+builder.Services.AddScoped<StandardPricingStrategy>();
+builder.Services.AddScoped<ExpressPricingStrategy>();
+builder.Services.AddScoped<BulkPricingStrategy>();
+builder.Services.AddScoped<IPricingStrategyFactory, PricingStrategyFactory>();
 builder.Services.AddMemoryCache();
 /*
 builder.Services.AddHangfire(config =>
@@ -343,3 +348,6 @@ x => x
 
 Cron.Hourly);
 app.Run();
+
+// Expose the implicit Program class to the test project
+public partial class Program { }

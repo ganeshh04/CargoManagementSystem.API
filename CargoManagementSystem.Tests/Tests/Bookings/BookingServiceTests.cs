@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 
-namespace CargoManagementSystem.Tests.Bookings
+namespace CargoManagementSystem.Tests.Tests.Bookings
 {
     public class BookingServiceTests
     {

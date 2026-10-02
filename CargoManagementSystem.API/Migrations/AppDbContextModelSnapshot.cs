@@ -444,6 +444,10 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<decimal>("ShippingCost")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("ShippingSpeed")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int?>("ULDId")
                         .HasColumnType("integer");
 

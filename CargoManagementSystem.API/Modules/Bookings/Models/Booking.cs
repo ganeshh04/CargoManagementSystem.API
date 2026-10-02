@@ -62,5 +62,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Models
         // Postgres xmin is a built-in system column — no migration needed
         // EF Core uses this to detect concurrent modifications
         public uint RowVersion { get; set; }
+
+        public ShippingSpeed ShippingSpeed { get; set; } = ShippingSpeed.Standard;
     }
 }
