@@ -1,3 +1,4 @@
+using CargoManagementSystem.API.Common.Events;
 using CargoManagementSystem.API.Common.Middleware;
 using CargoManagementSystem.API.Common.Services;
 using CargoManagementSystem.API.Data;
@@ -13,11 +14,15 @@ using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.AWBManagement.Repository;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
+using CargoManagementSystem.API.Modules.Bookings.Events;
+using CargoManagementSystem.API.Modules.Bookings.Events.Handlers;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using CargoManagementSystem.API.Modules.Bookings.Validators;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Repository;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Validation;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Validation.Handlers;
 using CargoManagementSystem.API.Modules.CargoAllocation.Repository;
 using CargoManagementSystem.API.Modules.CargoAllocation.Services;
 using CargoManagementSystem.API.Modules.CargoTracking.Repository;
@@ -122,6 +127,13 @@ builder.Services.AddScoped<StandardPricingStrategy>();
 builder.Services.AddScoped<ExpressPricingStrategy>();
 builder.Services.AddScoped<BulkPricingStrategy>();
 builder.Services.AddScoped<IPricingStrategyFactory, PricingStrategyFactory>();
+builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+builder.Services.AddScoped<IDomainEventHandler<BookingCreatedEvent>, BookingNotificationHandler>();
+builder.Services.AddScoped<BasicFieldsValidator>();
+builder.Services.AddScoped<BookingExistsValidator>();
+builder.Services.AddScoped<BookingNotCancelledValidator>();
+builder.Services.AddScoped<DuplicateAcceptanceValidator>();
+builder.Services.AddScoped<CargoAcceptanceValidationChainBuilder>();
 builder.Services.AddMemoryCache();
 /*
 builder.Services.AddHangfire(config =>
@@ -290,7 +302,7 @@ builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompress
 });
 var app = builder.Build();
 
-
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
 QuestPDF.Settings.License =
 QuestPDF.Infrastructure

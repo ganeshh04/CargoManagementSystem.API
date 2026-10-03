@@ -21,11 +21,8 @@ namespace CargoManagementSystem.API.Modules.CargoAcceptanceManagement.DTOs
 
         public bool DocumentationVerified { get; set; }
 
-        // Actual measurements at acceptance
-        [Range(0.1, 99999, ErrorMessage = "Actual weight must be greater than 0")]
         public decimal ActualWeight { get; set; }
 
-        [Range(1, 9999, ErrorMessage = "Actual pieces must be at least 1")]
         public int ActualPieces { get; set; } = 1;
 
         [StringLength(100)]

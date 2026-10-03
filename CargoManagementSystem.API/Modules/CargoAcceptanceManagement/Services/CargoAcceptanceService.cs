@@ -4,6 +4,7 @@ using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.DTOs;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Repository;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Validation;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -14,47 +15,30 @@ namespace CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services
         private readonly ICargoAcceptanceRepository _repo;
         private readonly AppDbContext _context;
         private readonly ILogger<CargoAcceptanceService> _logger;
+        private readonly CargoAcceptanceValidationChainBuilder _chainBuilder;
 
         public CargoAcceptanceService(
             ICargoAcceptanceRepository repo,
             AppDbContext context,
-            ILogger<CargoAcceptanceService> logger)
+            ILogger<CargoAcceptanceService> logger,
+            CargoAcceptanceValidationChainBuilder chainBuilder)
         {
             _repo = repo;
             _context = context;
             _logger = logger;
+            _chainBuilder = chainBuilder;
         }
 
         // ── ACCEPT ────────────────────────────────────────────────
 
         public async Task<CargoAcceptance> Accept(CargoAcceptanceDto dto)
         {
-            // Validate
-            var errors = new List<string>();
+            // ✅ Chain of Responsibility replaces the four manual if/throw checks
+            var validationContext = new CargoAcceptanceContext(dto);
+            var chain = _chainBuilder.Build();
+            await chain.HandleAsync(validationContext);
 
-            if (dto.ActualWeight <= 0)
-                errors.Add("Actual weight must be greater than 0.");
-
-            if (dto.ActualPieces <= 0)
-                errors.Add("Actual pieces must be at least 1.");
-
-            if (errors.Any())
-                throw new ValidationException(errors);
-
-            // Validate booking
-            var booking = await _context.Bookings
-                .FirstOrDefaultAsync(x => x.Id == dto.BookingId)
-                ?? throw new NotFoundException("Booking", dto.BookingId);
-
-            if (booking.BookingStatus == BookingStatus.Cancelled)
-                throw new BusinessException(
-                    "Cannot accept cargo for a cancelled booking.");
-
-            // Prevent duplicate acceptance
-            var existing = await _repo.GetByBookingIdAsync(dto.BookingId);
-            if (existing != null && existing.Status == AcceptanceStatus.Accepted)
-                throw new ConflictException(
-                    $"Cargo for Booking {booking.AWBNumber} is already accepted.");
+            var booking = validationContext.Booking!;   // guaranteed non-null — chain already validated existence
 
             // Check all 5 checklist items
             bool allPassed =

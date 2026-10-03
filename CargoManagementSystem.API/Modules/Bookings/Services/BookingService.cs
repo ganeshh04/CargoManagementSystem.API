@@ -1,13 +1,16 @@
-﻿using CargoManagementSystem.API.Common.Exceptions;
+﻿using CargoManagementSystem.API.Common.Events;
+using CargoManagementSystem.API.Common.Exceptions;
 using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
+using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Notifications.DTOs;
 using CargoManagementSystem.API.Modules.Notifications.Models;
 using CargoManagementSystem.API.Modules.Notifications.Services;
 using CargoManagementSystem.API.Modules.PricingManagement.Models;
+using CargoManagementSystem.API.Modules.PricingManagement.Strategies;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Mscc.GenerativeAI.Types;
@@ -21,21 +24,26 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
         private readonly AppDbContext _context;
         private readonly ILogger<BookingService> _logger;
         private readonly NotificationService _notificationService;
-   
+        private readonly IPricingStrategyFactory _pricingStrategyFactory;
+        private readonly IDomainEventDispatcher _eventDispatcher;
+
 
         public BookingService(
             IBookingRepository repo,
              NotificationService notificationService,
             AppDbContext context,
-            ILogger<BookingService> logger
+            ILogger<BookingService> logger,
+            IPricingStrategyFactory pricingStrategyFactory,
+             IDomainEventDispatcher eventDispatcher
                )
         {
             _repo = repo;
             _context = context;
             _notificationService = notificationService;
             _logger = logger;
-            
-        
+            _pricingStrategyFactory = pricingStrategyFactory;
+            _eventDispatcher = eventDispatcher;
+
         }
 
         public async Task<PagedResult<Booking>> GetBookings(
@@ -112,16 +120,10 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     return Result<Booking>.Fail($"Customer {dto.CustomerId} not found or inactive.");
             }
 
-            // Auto-calculate pricing
-            decimal ratePerKg = 15m;
-            decimal weightCharge = dto.Weight * ratePerKg;
-            decimal fuel = dto.Weight * 2.5m;
-            decimal security = dto.Weight * 1.0m;
-            decimal tax = (weightCharge + fuel + security) * 0.05m;
-            decimal total = weightCharge + fuel + security + tax;
-
-            // Use provided ShippingCost if given, otherwise auto-calculate
-            decimal finalCost = dto.ShippingCost > 0 ? dto.ShippingCost : total;
+                   // ✅ Strategy pattern — picks pricing logic based on ShippingSpeed
+            var strategy = _pricingStrategyFactory.GetStrategy(dto.ShippingSpeed);
+            var pricingResult = strategy.Calculate(dto.Weight);
+            decimal finalCost = dto.ShippingCost > 0 ? dto.ShippingCost : pricingResult.TotalAmount;
             try
             {
 
@@ -143,7 +145,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     UserId = userId,
                     FlightId = dto.FlightId == 0 ? null : dto.FlightId,
                     ULDId = dto.ULDId == 0 ? null : dto.ULDId,
-                    CustomerId = dto.CustomerId == 0 ? null : dto.CustomerId
+                    CustomerId = dto.CustomerId == 0 ? null : dto.CustomerId,
+                    ShippingSpeed = dto.ShippingSpeed,
                 };
                 _context.Bookings.Add(booking);
 
@@ -153,17 +156,18 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                // await _repo.SaveChangesAsync();
 
                 // Auto-create pricing record
+               
                 var pricing = new Pricing
                 {
                     BookingId = booking.Id,
-                    RatePerKg = ratePerKg,
-                    WeightCharge = weightCharge,
-                    FuelSurcharge = fuel,
-                    Tax = tax,
+                    RatePerKg = pricingResult.RatePerKg,
+                    WeightCharge = pricingResult.WeightCharge,
+                    SecurityCharge = pricingResult.SecuritySurcharge,
+                    FuelSurcharge = pricingResult.FuelSurcharge,
+                    Tax = pricingResult.Tax,
                     TotalAmount = finalCost,
                     CreatedDate = DateTime.UtcNow
                 };
-
                 _context.Pricings.Add(pricing);
                 await _context.SaveChangesAsync();
 
@@ -171,24 +175,10 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     "Booking {AWB} created by User {UserId} — {Weight}kg {Origin}→{Destination}",
                     booking.AWBNumber, userId, dto.Weight, booking.Origin, booking.Destination);
 
-                try
-                {
-                    foreach (var role in new[] { "Admin", "Manager" })
-                    {
-                        await _notificationService.Broadcast(new BroadcastNotificationDto
-                        {
-                            Title = $"New Booking — {booking.AWBNumber}",
-                            Message = $"{booking.CustomerName} | {booking.Origin}→{booking.Destination} | {booking.Weight}kg",
-                            Type = NotificationType.BookingUpdate,
-                            Role = role
-                        });
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Don't fail the booking if notification fails
-                    _logger.LogWarning("Failed to send booking notification: {Error}", ex.Message);
-                }
+                // ✅ Observer pattern — raise the event, let subscribers react independently
+                await _eventDispatcher.DispatchAsync(new BookingCreatedEvent(
+                    booking.Id, booking.AWBNumber, booking.CustomerName,
+                    booking.Origin, booking.Destination, booking.Weight));
 
                 return Result<Booking>.Ok(booking);
 
