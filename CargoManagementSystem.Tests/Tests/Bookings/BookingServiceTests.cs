@@ -1,4 +1,5 @@
-﻿using CargoManagementSystem.API.Data;
+﻿using CargoManagementSystem.API.Common.Events;
+using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
@@ -6,6 +7,7 @@ using CargoManagementSystem.API.Modules.Bookings.Services;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.Notifications.DTOs;
 using CargoManagementSystem.API.Modules.Notifications.Services;
+using CargoManagementSystem.API.Modules.PricingManagement.Strategies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -34,11 +36,16 @@ namespace CargoManagementSystem.Tests.Tests.Bookings
                 MockBehavior.Loose, _context,
                 new Mock<ILogger<NotificationService>>().Object);
 
+            var pricingStrategyFactoryMock = new Mock<IPricingStrategyFactory>();
+            var eventDispatcherMock = new Mock<IDomainEventDispatcher>();
+
             _service = new BookingService(
                 _repoMock.Object,
                 _notificationMock.Object,
                 _context,
-                _loggerMock.Object);
+                _loggerMock.Object,
+                pricingStrategyFactoryMock.Object,
+                eventDispatcherMock.Object);
         }
 
         // ── Test 1: Valid booking creates successfully ─────────────

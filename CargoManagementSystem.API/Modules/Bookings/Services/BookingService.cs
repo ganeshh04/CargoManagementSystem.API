@@ -2,6 +2,7 @@
 using CargoManagementSystem.API.Common.Exceptions;
 using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.Bookings.Builders;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Models;
@@ -82,7 +83,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         public async Task<Result<Booking>> CreateBooking(CreateBookingDto dto, int userId)
         {
-           
+
             // Validate flight if provided
             if (dto.FlightId.HasValue)
             {
@@ -108,7 +109,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                 // Deduct capacity
                 flight.RemainingCapacity -= dto.Weight;
             }
-           
+
 
             // Validate customer if provided
             if (dto.CustomerId.HasValue)
@@ -120,43 +121,32 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     return Result<Booking>.Fail($"Customer {dto.CustomerId} not found or inactive.");
             }
 
-                   // ✅ Strategy pattern — picks pricing logic based on ShippingSpeed
+            // ✅ Strategy pattern — picks pricing logic based on ShippingSpeed
             var strategy = _pricingStrategyFactory.GetStrategy(dto.ShippingSpeed);
             var pricingResult = strategy.Calculate(dto.Weight);
             decimal finalCost = dto.ShippingCost > 0 ? dto.ShippingCost : pricingResult.TotalAmount;
             try
             {
 
-                var awbNumber = GenerateAWBNumber();
-
-                var booking = new Booking
-                {
-                    AWBNumber = awbNumber,
-                    CustomerName = dto.CustomerName,
-                    Origin = dto.Origin.Trim().ToUpper(),
-                    Destination = dto.Destination.Trim().ToUpper(),
-                    Weight = dto.Weight,
-                    Pieces = dto.Pieces,
-                    CargoType = dto.CargoType,
-                    Description = dto.Description,
-                    ShippingCost = dto.ShippingCost,
-                    BookingStatus = BookingStatus.Pending,
-                    BookingDate = DateTime.UtcNow,
-                    UserId = userId,
-                    FlightId = dto.FlightId == 0 ? null : dto.FlightId,
-                    ULDId = dto.ULDId == 0 ? null : dto.ULDId,
-                    CustomerId = dto.CustomerId == 0 ? null : dto.CustomerId,
-                    ShippingSpeed = dto.ShippingSpeed,
-                };
+                     var booking = new BookingBuilder()
+                    .WithCustomer(dto.CustomerName, dto.CustomerId)
+                    .WithRoute(dto.Origin, dto.Destination)
+                    .WithCargo(dto.Weight, dto.Pieces, dto.CargoType, dto.Description)
+                    .WithShippingCost(dto.ShippingCost)
+                    .WithFlight(dto.FlightId)
+                    .WithULD(dto.ULDId)
+                    .WithUser(userId)
+                    .WithShippingSpeed(dto.ShippingSpeed)
+                    .Build();
                 _context.Bookings.Add(booking);
 
                 await _context.SaveChangesAsync();
 
-               // await _repo.AddAsync(booking);
-               // await _repo.SaveChangesAsync();
+                // await _repo.AddAsync(booking);
+                // await _repo.SaveChangesAsync();
 
                 // Auto-create pricing record
-               
+
                 var pricing = new Pricing
                 {
                     BookingId = booking.Id,

@@ -14,11 +14,13 @@ using CargoManagementSystem.API.Modules.Authentication.Services;
 using CargoManagementSystem.API.Modules.AWBManagement.Repository;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
+using CargoManagementSystem.API.Modules.Bookings.Caching;
 using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Events.Handlers;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using CargoManagementSystem.API.Modules.Bookings.Validators;
+using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Handlers;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Repository;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Services;
 using CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Validation;
@@ -68,6 +70,7 @@ using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using System.Text;
@@ -134,6 +137,10 @@ builder.Services.AddScoped<BookingExistsValidator>();
 builder.Services.AddScoped<BookingNotCancelledValidator>();
 builder.Services.AddScoped<DuplicateAcceptanceValidator>();
 builder.Services.AddScoped<CargoAcceptanceValidationChainBuilder>();
+builder.Services.AddScoped<GeneralCargoRegistrationHandler>();
+builder.Services.AddScoped<DangerousGoodsRegistrationHandler>();
+builder.Services.AddScoped<SpecialCargoRegistrationHandler>();
+builder.Services.AddScoped<CargoHandlerFactory>();
 builder.Services.AddMemoryCache();
 /*
 builder.Services.AddHangfire(config =>
@@ -148,14 +155,26 @@ builder.Services.AddHangfire(config =>
     config.UsePostgreSqlStorage(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-
+builder.Services.AddHangfireServer();   
 /*config.UsePostgreSqlStorage(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 */
 builder.Services.AddScoped<BackgroundJobService>();
 
 //Repositories 
-builder.Services.AddScoped<IBookingRepository, BookingRepository>();
+//builder.Services.AddScoped<IBookingRepository, BookingRepository>();
+
+builder.Services.AddSingleton<IBookingCacheInvalidator, BookingCacheInvalidator>();
+
+builder.Services.AddScoped<BookingRepository>();
+builder.Services.AddScoped<IBookingRepository>(sp =>
+    new CachedBookingRepository(
+        sp.GetRequiredService<BookingRepository>(),
+        sp.GetRequiredService<IMemoryCache>(),
+        sp.GetRequiredService<IBookingCacheInvalidator>(),
+        sp.GetRequiredService<ILogger<CachedBookingRepository>>()));
+
+builder.Services.AddScoped<IDomainEventHandler<BookingCreatedEvent>, BookingCacheInvalidationHandler>();
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IAircraftRepository, AircraftRepository>();
 builder.Services.AddScoped<IAirportRepository, AirportRepository>();
@@ -328,37 +347,61 @@ app.MapControllers();
 
 app.UseHangfireDashboard();
 
-RecurringJob.AddOrUpdate<IdempotencyService>(
-    "cleanup-expired-idempotency-records",
-    service => service.CleanupExpiredAsync(),
-    Cron.Hourly);
+//RecurringJob.AddOrUpdate<IdempotencyService>(
+//    "cleanup-expired-idempotency-records",
+//    service => service.CleanupExpiredAsync(),
+//    Cron.Hourly);
 
-RecurringJob.AddOrUpdate
-<BackgroundJobService>("expire-bookings",
-x => x
-.ExpirePendingBookings(),
+//RecurringJob.AddOrUpdate
+//<BackgroundJobService>("expire-bookings",
+//x => x
+//.ExpirePendingBookings(),
 
-Cron.Hourly);
-
-
-RecurringJob.AddOrUpdate
-<BackgroundJobService>(
-"daily-report",
-
-x => x
-.SendDailyReport(),
-
-Cron.Daily);
+//Cron.Hourly);
 
 
-RecurringJob.AddOrUpdate
-<BackgroundJobService>(
-"awb-update",
+//RecurringJob.AddOrUpdate
+//<BackgroundJobService>(
+//"daily-report",
 
-x => x
-.UpdateAWBDelivered(),
+//x => x
+//.SendDailyReport(),
 
-Cron.Hourly);
+//Cron.Daily);
+
+
+//RecurringJob.AddOrUpdate
+//<BackgroundJobService>(
+//"awb-update",
+
+//x => x
+//.UpdateAWBDelivered(),
+
+//Cron.Hourly);
+
+//app.Run();
+
+try
+{
+    RecurringJob.AddOrUpdate<IdempotencyService>(
+        "cleanup-expired-idempotency-records",
+        service => service.CleanupExpiredAsync(),
+        Cron.Hourly);
+
+    RecurringJob.AddOrUpdate<BackgroundJobService>(
+        "expire-bookings", x => x.ExpirePendingBookings(), Cron.Hourly);
+
+    RecurringJob.AddOrUpdate<BackgroundJobService>(
+        "daily-report", x => x.SendDailyReport(), Cron.Daily);
+
+    RecurringJob.AddOrUpdate<BackgroundJobService>(
+        "awb-update", x => x.UpdateAWBDelivered(), Cron.Hourly);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Failed to register recurring jobs at startup.");
+}
+
 app.Run();
 
 // Expose the implicit Program class to the test project
