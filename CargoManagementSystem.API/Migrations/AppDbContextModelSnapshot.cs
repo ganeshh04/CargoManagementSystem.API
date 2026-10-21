@@ -482,6 +482,51 @@ namespace CargoManagementSystem.API.Migrations
                     b.ToTable("Bookings");
                 });
 
+            modelBuilder.Entity("CargoManagementSystem.API.Modules.Bookings.Models.BookingCommandLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CommandType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("ExecutedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ExecutedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FlightId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UndoneByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("WeightRestored")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId", "CommandType");
+
+                    b.ToTable("BookingCommandLogs");
+                });
+
             modelBuilder.Entity("CargoManagementSystem.API.Modules.CargoAcceptanceManagement.Models.CargoAcceptance", b =>
                 {
                     b.Property<int>("Id")

@@ -1,7 +1,10 @@
-﻿using CargoManagementSystem.API.Common.Responses;
+﻿using CargoManagementSystem.API.Common.Mediator;
+using CargoManagementSystem.API.Common.Responses;
 using CargoManagementSystem.API.Common.Results;
 using CargoManagementSystem.API.Common.Services;
+using CargoManagementSystem.API.Modules.Bookings.Commands;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
+using CargoManagementSystem.API.Modules.Bookings.Handlers;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -19,11 +22,15 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
     {
         private readonly BookingService _service;
         private readonly IdempotencyService _idempotencyService;
+        private readonly BookingCommandService _commandService;
+        private readonly IMediator _mediator;
 
-        public BookingController(BookingService service, IdempotencyService idempotencyService)
+        public BookingController(BookingService service, IdempotencyService idempotencyService, BookingCommandService commandService, IMediator mediator)
         {
             _service = service;
             _idempotencyService = idempotencyService;
+            _commandService = commandService;
+            _mediator = mediator;
         }
 
         [HttpGet]
@@ -198,10 +205,42 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CANCEL ────────────────────────────────────────────────
 
+        //[HttpDelete("{id:int}/cancel")]
+        //public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
+        //{
+        //    var message = await _service.Cancel(id);
+        //    return Ok(ApiResponse<object>.Ok(null, message));
+        //}
+
+        ///// <summary>DELETE /api/bookings/{id}/cancel</summary>
+        //[HttpDelete("{id:int}/cancel")]
+        //public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
+        //{
+        //    var message = await _commandService.CancelAsync(id, GetUserId());
+        //    return Ok(ApiResponse<object>.Ok(null, message));
+        //}
+
+
         [HttpDelete("{id:int}/cancel")]
         public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
         {
-            var message = await _service.Cancel(id);
+            var message = await _mediator.SendAsync(new CancelBookingRequest(id, GetUserId()));
+            return Ok(ApiResponse<object>.Ok(null, message));
+        }
+        /// <summary>POST /api/bookings/{id}/undo-cancel (within 15 minutes)</summary>
+        //[HttpPost("{id:int}/undo-cancel")]
+        //[Authorize(Roles = "Admin,Manager")]
+        //public async Task<ActionResult<ApiResponse<object>>> UndoCancel(int id)
+        //{
+        //    var message = await _commandService.UndoCancelAsync(id, GetUserId());
+        //    return Ok(ApiResponse<object>.Ok(null, message));
+        //}
+
+        [HttpPost("{id:int}/undo-cancel")]
+        [Authorize(Roles = "Admin,Manager")]
+        public async Task<ActionResult<ApiResponse<object>>> UndoCancel(int id)
+        {
+            var message = await _mediator.SendAsync(new UndoCancelBookingRequest(id, GetUserId()));
             return Ok(ApiResponse<object>.Ok(null, message));
         }
 

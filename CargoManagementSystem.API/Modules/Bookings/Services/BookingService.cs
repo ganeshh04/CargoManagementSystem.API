@@ -211,23 +211,68 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         // ── UPDATE ────────────────────────────────────────────────
 
+        //public async Task<Result<Booking>> UpdateStatus(int id, BookingStatus newStatus)
+        //{
+        //    var booking = await _repo.GetByIdAsync(id);
+        //    if (booking == null)
+        //        return Result<Booking>.Fail($"Booking {id} not found.");
+
+        //    // Business rules
+        //    if (booking.BookingStatus == BookingStatus.Cancelled)
+        //        return Result<Booking>.Fail("Cannot update a cancelled booking.");
+
+        //    if (booking.BookingStatus == BookingStatus.Delivered)
+        //        return Result<Booking>.Fail("Cannot change status of a delivered booking.");
+
+        //    if (newStatus == BookingStatus.Delivered &&
+        //        booking.BookingStatus != BookingStatus.InTransit)
+        //        return Result<Booking>.Fail(
+        //            "Booking must be InTransit before marking as Delivered.");
+
+        //    booking.BookingStatus = newStatus;
+
+        //    try
+        //    {
+        //        await _repo.SaveChangesAsync();
+
+        //        if (booking.UserId.HasValue)
+        //        {
+        //            await _notificationService.NotifyUser(
+        //                booking.UserId.Value,
+        //                $"Booking {booking.AWBNumber} — status updated",
+        //                $"New status: {newStatus}",
+        //                NotificationType.BookingUpdate,
+        //                $"/bookings/{booking.Id}");
+        //        }
+
+        //        return Result<Booking>.Ok(booking);
+        //    }
+        //    catch (DbUpdateConcurrencyException)
+        //    {
+        //        // Two users edited the same booking simultaneously
+        //        // The second save is rejected — no data corruption
+        //        return Result<Booking>.Fail(
+        //            "This booking was modified by another user. " +
+        //            "Please refresh and try again.");
+        //    }
+        //}
+
         public async Task<Result<Booking>> UpdateStatus(int id, BookingStatus newStatus)
         {
             var booking = await _repo.GetByIdAsync(id);
             if (booking == null)
                 return Result<Booking>.Fail($"Booking {id} not found.");
 
-            // Business rules
-            if (booking.BookingStatus == BookingStatus.Cancelled)
-                return Result<Booking>.Fail("Cannot update a cancelled booking.");
-
-            if (booking.BookingStatus == BookingStatus.Delivered)
-                return Result<Booking>.Fail("Cannot change status of a delivered booking.");
-
-            if (newStatus == BookingStatus.Delivered &&
-                booking.BookingStatus != BookingStatus.InTransit)
+            // Cancelling must go through BookingCommandService (restores capacity + writes undo log)
+            if (newStatus == BookingStatus.Cancelled)
                 return Result<Booking>.Fail(
-                    "Booking must be InTransit before marking as Delivered.");
+                    "Use the cancel endpoint to cancel a booking.");
+
+            // Business rules now live in the state objects
+            var state = BookingStateFactory.For(booking.BookingStatus);
+            if (!state.CanMoveTo(newStatus))
+                return Result<Booking>.Fail(
+                    $"A booking cannot move from {booking.BookingStatus} to {newStatus}.");
 
             booking.BookingStatus = newStatus;
 
@@ -249,14 +294,11 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             }
             catch (DbUpdateConcurrencyException)
             {
-                // Two users edited the same booking simultaneously
-                // The second save is rejected — no data corruption
                 return Result<Booking>.Fail(
                     "This booking was modified by another user. " +
                     "Please refresh and try again.");
             }
         }
-
         public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)
         {
             var booking = await _repo.GetByIdAsync(id)

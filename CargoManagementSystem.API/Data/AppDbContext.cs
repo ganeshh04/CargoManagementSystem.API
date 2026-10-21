@@ -59,7 +59,7 @@ namespace CargoManagementSystem.API.Data
         public DbSet<WeightBalance> WeightBalances { get; set; }
         public DbSet<ULDPosition> ULDPositions { get; set; }
         public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; }
-
+        public DbSet<BookingCommandLog> BookingCommandLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // ── User ──────────────────────────────────────────────
@@ -266,6 +266,13 @@ namespace CargoManagementSystem.API.Data
                 entity.HasIndex(e => e.ExpiresAt); // for cleanup job scan
             });
 
+            // ── BookingCommandLog ─────────────────────────────────
+            modelBuilder.Entity<BookingCommandLog>(entity =>
+            {
+                entity.Property(x => x.PreviousStatus).HasConversion<string>();
+                entity.Property(x => x.CommandType).IsRequired().HasMaxLength(50);
+                entity.HasIndex(x => new { x.BookingId, x.CommandType });
+            });
             base.OnModelCreating(modelBuilder);
 
             base.OnModelCreating(modelBuilder);

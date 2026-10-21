@@ -1,4 +1,5 @@
 using CargoManagementSystem.API.Common.Events;
+using CargoManagementSystem.API.Common.Mediator;
 using CargoManagementSystem.API.Common.Middleware;
 using CargoManagementSystem.API.Common.Services;
 using CargoManagementSystem.API.Data;
@@ -15,6 +16,7 @@ using CargoManagementSystem.API.Modules.AWBManagement.Repository;
 using CargoManagementSystem.API.Modules.AWBManagement.Services;
 using CargoManagementSystem.API.Modules.BackgroundJobs.Services;
 using CargoManagementSystem.API.Modules.Bookings.Caching;
+using CargoManagementSystem.API.Modules.Bookings.Commands;
 using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Events.Handlers;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
@@ -199,8 +201,21 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateBookingValidator>();
+builder.Services.AddScoped<BookingCommandService>();
 
+builder.Services.AddScoped<IMediator, Mediator>();
 
+// Register every handler found in the assembly
+var handlerInterface = typeof(IRequestHandler<,>);
+foreach (var type in typeof(Program).Assembly.GetTypes()
+             .Where(t => t is { IsClass: true, IsAbstract: false }))
+{
+    foreach (var i in type.GetInterfaces()
+                 .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == handlerInterface))
+    {
+        builder.Services.AddScoped(i, type);
+    }
+}
 builder.Services.AddAuthentication(
 JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>
