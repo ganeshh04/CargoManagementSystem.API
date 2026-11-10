@@ -128,16 +128,16 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             try
             {
 
-                     var booking = new BookingBuilder()
-                    .WithCustomer(dto.CustomerName, dto.CustomerId)
-                    .WithRoute(dto.Origin, dto.Destination)
-                    .WithCargo(dto.Weight, dto.Pieces, dto.CargoType, dto.Description)
-                    .WithShippingCost(dto.ShippingCost)
-                    .WithFlight(dto.FlightId)
-                    .WithULD(dto.ULDId)
-                    .WithUser(userId)
-                    .WithShippingSpeed(dto.ShippingSpeed)
-                    .Build();
+                var booking = new BookingBuilder()
+               .WithCustomer(dto.CustomerName, dto.CustomerId)
+               .WithRoute(dto.Origin, dto.Destination)
+               .WithCargo(dto.Weight, dto.Pieces, dto.CargoType, dto.Description)
+               .WithShippingCost(dto.ShippingCost)
+               .WithFlight(dto.FlightId)
+               .WithULD(dto.ULDId)
+               .WithUser(userId)
+               .WithShippingSpeed(dto.ShippingSpeed)
+               .Build();
                 _context.Bookings.Add(booking);
 
                 await _context.SaveChangesAsync();
@@ -209,54 +209,6 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             return await _repo.GetSummaryAsync();
         }
 
-        // ── UPDATE ────────────────────────────────────────────────
-
-        //public async Task<Result<Booking>> UpdateStatus(int id, BookingStatus newStatus)
-        //{
-        //    var booking = await _repo.GetByIdAsync(id);
-        //    if (booking == null)
-        //        return Result<Booking>.Fail($"Booking {id} not found.");
-
-        //    // Business rules
-        //    if (booking.BookingStatus == BookingStatus.Cancelled)
-        //        return Result<Booking>.Fail("Cannot update a cancelled booking.");
-
-        //    if (booking.BookingStatus == BookingStatus.Delivered)
-        //        return Result<Booking>.Fail("Cannot change status of a delivered booking.");
-
-        //    if (newStatus == BookingStatus.Delivered &&
-        //        booking.BookingStatus != BookingStatus.InTransit)
-        //        return Result<Booking>.Fail(
-        //            "Booking must be InTransit before marking as Delivered.");
-
-        //    booking.BookingStatus = newStatus;
-
-        //    try
-        //    {
-        //        await _repo.SaveChangesAsync();
-
-        //        if (booking.UserId.HasValue)
-        //        {
-        //            await _notificationService.NotifyUser(
-        //                booking.UserId.Value,
-        //                $"Booking {booking.AWBNumber} — status updated",
-        //                $"New status: {newStatus}",
-        //                NotificationType.BookingUpdate,
-        //                $"/bookings/{booking.Id}");
-        //        }
-
-        //        return Result<Booking>.Ok(booking);
-        //    }
-        //    catch (DbUpdateConcurrencyException)
-        //    {
-        //        // Two users edited the same booking simultaneously
-        //        // The second save is rejected — no data corruption
-        //        return Result<Booking>.Fail(
-        //            "This booking was modified by another user. " +
-        //            "Please refresh and try again.");
-        //    }
-        //}
-
         public async Task<Result<Booking>> UpdateStatus(int id, BookingStatus newStatus)
         {
             var booking = await _repo.GetByIdAsync(id);
@@ -299,41 +251,108 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     "Please refresh and try again.");
             }
         }
+
         public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)
         {
             var booking = await _repo.GetByIdAsync(id)
                 ?? throw new NotFoundException("Booking", id);
 
-            if (booking.BookingStatus == BookingStatus.Cancelled)
-                throw new BusinessException("Cannot assign a cancelled booking to a flight.");
+            // 1. Repeat call: already assigned to this flight, nothing to do
+            if (booking.BookingStatus == BookingStatus.AssignedToFlight
+                && booking.FlightId == dto.FlightId)
+                return booking;
+
+            // 2. State rule. A booking already on a flight may be moved to a different
+            //    flight, so only the other statuses are checked against the table.
+            if (booking.BookingStatus != BookingStatus.AssignedToFlight)
+            {
+                var state = BookingStateFactory.For(booking.BookingStatus);
+                if (!state.CanMoveTo(BookingStatus.AssignedToFlight))
+                    throw new BusinessException(
+                        $"Cannot assign a {booking.BookingStatus} booking to a flight.");
+            }
 
             var flight = await _context.Flights
                 .FirstOrDefaultAsync(x => x.Id == dto.FlightId)
                 ?? throw new NotFoundException("Flight", dto.FlightId);
 
-            if (flight.RemainingCapacity < booking.Weight)
-                throw new BusinessException(
-                    $"Insufficient capacity on {flight.FlightNumber}. " +
-                    $"Available: {flight.RemainingCapacity} kg.");
+            // 3. Capacity. CreateBooking already deducts the weight when it is given a
+            //    flightId, so a booking already on THIS flight has its weight reserved.
+            var alreadyReservedHere = booking.FlightId == dto.FlightId;
 
-            // If previously on another flight, restore that flight's capacity
-            if (booking.FlightId.HasValue && booking.FlightId != dto.FlightId)
+            if (!alreadyReservedHere)
             {
-                var oldFlight = await _context.Flights
-                    .FindAsync(booking.FlightId);
-                if (oldFlight != null)
-                    oldFlight.RemainingCapacity += booking.Weight;
+                if (flight.RemainingCapacity < booking.Weight)
+                    throw new BusinessException(
+                        $"Insufficient capacity on {flight.FlightNumber}. " +
+                        $"Available: {flight.RemainingCapacity} kg.");
+
+                // Moving from another flight: give the old flight its capacity back
+                if (booking.FlightId.HasValue)
+                {
+                    var oldFlight = await _context.Flights.FindAsync(booking.FlightId.Value);
+                    if (oldFlight != null)
+                        oldFlight.RemainingCapacity += booking.Weight;
+                }
+
+                flight.RemainingCapacity -= booking.Weight;
             }
 
             booking.FlightId = dto.FlightId;
             booking.ULDId = dto.ULDId;
             booking.BookingStatus = BookingStatus.AssignedToFlight;
 
-            flight.RemainingCapacity -= booking.Weight;
-
+            // One save: booking and both flights commit together or not at all
             await _repo.SaveChangesAsync();
             return booking;
         }
+        //public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)
+        //{
+        //    var booking = await _repo.GetByIdAsync(id)
+        //        ?? throw new NotFoundException("Booking", id);
+
+        //    //if (booking.BookingStatus == BookingStatus.Cancelled)
+        //    //    throw new BusinessException("Cannot assign a cancelled booking to a flight.");
+        //    if (booking.BookingStatus != BookingStatus.AssignedToFlight)
+        //    {
+        //        var state = BookingStateFactory.For(booking.BookingStatus);
+        //        if (!state.CanMoveTo(BookingStatus.AssignedToFlight))
+        //            throw new BusinessException(
+        //                $"Cannot assign a {booking.BookingStatus} booking to a flight.");
+        //    }
+
+        //    if (booking.BookingStatus == BookingStatus.AssignedToFlight
+        //        && booking.FlightId == dto.FlightId)
+        //        return booking; 
+
+        //    var flight = await _context.Flights
+        //        .FirstOrDefaultAsync(x => x.Id == dto.FlightId)
+        //        ?? throw new NotFoundException("Flight", dto.FlightId);
+
+        //    if (flight.RemainingCapacity < booking.Weight)
+        //        throw new BusinessException(
+        //            $"Insufficient capacity on {flight.FlightNumber}. " +
+        //            $"Available: {flight.RemainingCapacity} kg.");
+
+        //    // If previously on another flight, restore that flight's capacity
+        //    if (booking.FlightId.HasValue && booking.FlightId != dto.FlightId)
+        //    {
+        //        var oldFlight = await _context.Flights
+        //            .FindAsync(booking.FlightId);
+        //        if (oldFlight != null)
+        //            oldFlight.RemainingCapacity += booking.Weight;
+        //    }
+
+        //    booking.FlightId = dto.FlightId;
+        //    booking.ULDId = dto.ULDId;
+        //    booking.BookingStatus = BookingStatus.AssignedToFlight;
+
+        //    flight.RemainingCapacity -= booking.Weight;
+        //    //await Task.Delay(8000);
+
+        //    await _repo.SaveChangesAsync();
+        //    return booking;
+        //}
 
         // ── CANCEL ────────────────────────────────────────────────
 

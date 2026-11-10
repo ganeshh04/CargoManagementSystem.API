@@ -811,8 +811,11 @@ namespace CargoManagementSystem.API.Migrations
                     b.Property<decimal>("RemainingCapacity")
                         .HasColumnType("numeric");
 
-                    b.Property<long>("RowVersion")
-                        .HasColumnType("bigint");
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Status")
                         .IsRequired()

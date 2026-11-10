@@ -1,6 +1,7 @@
 ﻿using CargoManagementSystem.API.Common.Events;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.DTOs;
+using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.Bookings.Services;
@@ -21,10 +22,11 @@ namespace CargoManagementSystem.Tests.Tests.Bookings
         private readonly Mock<ILogger<BookingService>> _loggerMock;
         private readonly AppDbContext _context;
         private readonly BookingService _service;
+        private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+
 
         public BookingServiceTests()
         {
-            // Use in-memory database — no real Postgres needed
             var options = new DbContextOptionsBuilder<AppDbContext>()
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
@@ -36,18 +38,40 @@ namespace CargoManagementSystem.Tests.Tests.Bookings
                 MockBehavior.Loose, _context,
                 new Mock<ILogger<NotificationService>>().Object);
 
-            var pricingStrategyFactoryMock = new Mock<IPricingStrategyFactory>();
-            var eventDispatcherMock = new Mock<IDomainEventDispatcher>();
+            var pricingFactory = new PricingStrategyFactory(
+                new StandardPricingStrategy(),
+                new ExpressPricingStrategy(),
+                new BulkPricingStrategy());
+
+            _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
 
             _service = new BookingService(
                 _repoMock.Object,
                 _notificationMock.Object,
                 _context,
                 _loggerMock.Object,
-                pricingStrategyFactoryMock.Object,
-                eventDispatcherMock.Object);
+                pricingFactory,
+                _eventDispatcherMock.Object);   // ← the field, not a new local mock
         }
 
+        [Fact]
+        public async Task CreateBooking_Success_DispatchesBookingCreatedEvent()
+        {
+            var dto = new CreateBookingDto
+            {
+                CustomerName = "Test Customer",
+                Origin = "KUL",
+                Destination = "LHR",
+                Weight = 500,
+                Pieces = 1
+            };
+
+            var result = await _service.CreateBooking(dto, userId: 1);
+
+            _eventDispatcherMock.Verify(d => d.DispatchAsync(
+                It.Is<BookingCreatedEvent>(e => e.AWBNumber == result.Value!.AWBNumber)),
+                Times.Once);
+        }
         // ── Test 1: Valid booking creates successfully ─────────────
         [Fact]
         public async Task CreateBooking_ValidInput_ReturnsSuccess()

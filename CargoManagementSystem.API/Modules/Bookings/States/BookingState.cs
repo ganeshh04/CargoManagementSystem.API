@@ -1,6 +1,5 @@
 ﻿using CargoManagementSystem.API.Common.Exceptions;
 using CargoManagementSystem.API.Modules.Bookings.Models;
-using System.Threading.Channels;
 
 namespace CargoManagementSystem.API.Modules.Bookings.States
 {
@@ -68,7 +67,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.States
         protected override BookingStatus[] Next => new[]
       {
             BookingStatus.Delivered
-           
+
       };
 
         public override void EnsureCanCancel()

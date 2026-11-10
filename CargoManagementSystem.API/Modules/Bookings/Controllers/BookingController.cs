@@ -56,11 +56,10 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(
-    int id,
-    [FromHeader(Name = "If-None-Match")] string? ifNoneMatch)
+        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(int id,[FromHeader(Name = "If-None-Match")] string? ifNoneMatch)
         {
-            var booking = await _service.GetById(id);
+            //var booking = await _service.GetById(id);
+            var booking = await _mediator.SendAsync(new GetBookingByIdRequest(id));
 
             var etag = $"\"{booking.RowVersion}\"";
 
@@ -203,38 +202,15 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
                 $"Booking assigned to flight successfully."));
         }
 
-        // ── CANCEL ────────────────────────────────────────────────
-
-        //[HttpDelete("{id:int}/cancel")]
-        //public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
-        //{
-        //    var message = await _service.Cancel(id);
-        //    return Ok(ApiResponse<object>.Ok(null, message));
-        //}
-
-        ///// <summary>DELETE /api/bookings/{id}/cancel</summary>
-        //[HttpDelete("{id:int}/cancel")]
-        //public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
-        //{
-        //    var message = await _commandService.CancelAsync(id, GetUserId());
-        //    return Ok(ApiResponse<object>.Ok(null, message));
-        //}
-
-
+        
         [HttpDelete("{id:int}/cancel")]
+        [Authorize(Roles = "Admin,Manager,Staff")]
         public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
         {
             var message = await _mediator.SendAsync(new CancelBookingRequest(id, GetUserId()));
             return Ok(ApiResponse<object>.Ok(null, message));
         }
-        /// <summary>POST /api/bookings/{id}/undo-cancel (within 15 minutes)</summary>
-        //[HttpPost("{id:int}/undo-cancel")]
-        //[Authorize(Roles = "Admin,Manager")]
-        //public async Task<ActionResult<ApiResponse<object>>> UndoCancel(int id)
-        //{
-        //    var message = await _commandService.UndoCancelAsync(id, GetUserId());
-        //    return Ok(ApiResponse<object>.Ok(null, message));
-        //}
+       
 
         [HttpPost("{id:int}/undo-cancel")]
         [Authorize(Roles = "Admin,Manager")]
@@ -244,7 +220,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
             return Ok(ApiResponse<object>.Ok(null, message));
         }
 
-        // ── HELPER ───────────────────────────────────────────────
+        // ── HELPER ───────────────────────────────────────────────GetById
 
         private int GetUserId()
         {

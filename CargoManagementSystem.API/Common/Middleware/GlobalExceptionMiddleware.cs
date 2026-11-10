@@ -1,4 +1,5 @@
 ﻿using CargoManagementSystem.API.Common.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Text.Json;
 
@@ -35,7 +36,10 @@ namespace CargoManagementSystem.API.Common.Middleware
                 BusinessException => (HttpStatusCode.BadRequest, ex.Message),
                 ConflictException => (HttpStatusCode.Conflict, ex.Message),
                 ValidationException ve => (HttpStatusCode.BadRequest, string.Join("; ", ve.Errors)),
-                _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")
+                DbUpdateConcurrencyException => (HttpStatusCode.Conflict,
+                "This record was modified by another user. Please refresh and try again."),
+
+               // _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")
             };
 
             // Only log full details for genuinely unexpected errors —

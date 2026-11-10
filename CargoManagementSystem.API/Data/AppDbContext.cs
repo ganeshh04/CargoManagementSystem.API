@@ -185,6 +185,15 @@ namespace CargoManagementSystem.API.Data
                 .HasForeignKey(x => x.AircraftId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // ── Flight: optimistic concurrency via Postgres xmin ──
+            modelBuilder.Entity<Flight>(entity =>
+            {
+                entity.Property(f => f.RowVersion)
+                    .HasColumnName("xmin")
+                    .HasColumnType("xid")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .IsConcurrencyToken();
+            });
             // ── ULD ───────────────────────────────────────────────
             modelBuilder.Entity<ULD>()
                 .HasOne(x => x.Flight)

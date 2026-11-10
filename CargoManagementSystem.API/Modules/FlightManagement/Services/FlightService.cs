@@ -1,5 +1,6 @@
 ﻿using CargoManagementSystem.API.Common.Exceptions;
 using CargoManagementSystem.API.Data;
+using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.DTOs;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Repository;
@@ -195,6 +196,40 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.Services
 
         // ── CANCEL ────────────────────────────────────────────────
 
+        //public async Task<string> Cancel(int id)
+        //{
+        //    var flight = await _repo.GetByIdAsync(id)
+        //        ?? throw new NotFoundException("Flight", id);
+
+        //    if (flight.Status == FlightStatus.Cancelled)
+        //        throw new ConflictException("Flight is already cancelled.");
+
+        //    if (flight.Status == FlightStatus.Arrived)
+        //        throw new BusinessException("Cannot cancel an arrived flight.");
+
+        //    if (flight.Status == FlightStatus.InFlight)
+        //        throw new BusinessException("Cannot cancel a flight that is in the air.");
+
+        //    flight.Status = FlightStatus.Cancelled;
+
+        //    // Restore capacity on all active bookings
+        //    if (flight.Bookings?.Any() == true)
+        //    {
+        //        foreach (var booking in flight.Bookings
+        //            .Where(b => b.BookingStatus != Bookings.Models.BookingStatus.Cancelled))
+        //        {
+        //            booking.BookingStatus = Bookings.Models.BookingStatus.Cancelled;
+        //        }
+
+        //        flight.RemainingCapacity = flight.Aircraft?.CargoCapacity ?? 0;
+        //    }
+
+        //    await _repo.SaveChangesAsync();
+
+        //    _logger.LogInformation("Flight {Number} cancelled", flight.FlightNumber);
+        //    return $"Flight {flight.FlightNumber} cancelled successfully.";
+        //}
+
         public async Task<string> Cancel(int id)
         {
             var flight = await _repo.GetByIdAsync(id)
@@ -211,22 +246,30 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.Services
 
             flight.Status = FlightStatus.Cancelled;
 
-            // Restore capacity on all active bookings
-            if (flight.Bookings?.Any() == true)
-            {
-                foreach (var booking in flight.Bookings
-                    .Where(b => b.BookingStatus != Bookings.Models.BookingStatus.Cancelled))
-                {
-                    booking.BookingStatus = Bookings.Models.BookingStatus.Cancelled;
-                }
+            var cancelled = 0;
 
-                flight.RemainingCapacity = flight.Aircraft?.CargoCapacity ?? 0;
+            foreach (var booking in flight.Bookings ?? Enumerable.Empty<Booking>())
+            {
+                // The State table decides who can be cancelled.
+                // Delivered, InTransit, Expired and already-Cancelled bookings skip themselves.
+                var state = BookingStateFactory.For(booking.BookingStatus);
+                if (!state.CanMoveTo(Bookings.Models.BookingStatus.Cancelled))
+                    continue;
+
+                // Give back only the weight this booking actually held
+                flight.RemainingCapacity += booking.Weight;
+                booking.BookingStatus = Bookings.Models.BookingStatus.Cancelled;
+                cancelled++;
             }
 
+            // One save: the flight and all its bookings change together or not at all
             await _repo.SaveChangesAsync();
 
-            _logger.LogInformation("Flight {Number} cancelled", flight.FlightNumber);
-            return $"Flight {flight.FlightNumber} cancelled successfully.";
+            _logger.LogInformation(
+                "Flight {Number} cancelled, {Count} booking(s) cancelled with it",
+                flight.FlightNumber, cancelled);
+
+            return $"Flight {flight.FlightNumber} cancelled successfully. {cancelled} booking(s) cancelled.";
         }
     }
 }

@@ -39,12 +39,14 @@ namespace CargoManagementSystem.API.Modules.Bookings.Commands
             var booking = await _repo.GetByIdAsync(_bookingId)
                 ?? throw new NotFoundException("Booking", _bookingId);
 
-            // Same rules your old Cancel() had
-            if (booking.BookingStatus == BookingStatus.Cancelled)
-                throw new ConflictException("Booking is already cancelled.");
+            //// Same rules your old Cancel() had
+            //if (booking.BookingStatus == BookingStatus.Cancelled)
+            //    throw new ConflictException("Booking is already cancelled.");
 
-            if (booking.BookingStatus == BookingStatus.Delivered)
-                throw new BusinessException("Cannot cancel a delivered booking.");
+            //if (booking.BookingStatus == BookingStatus.Delivered)
+            //    throw new BusinessException("Cannot cancel a delivered booking.");
+
+            BookingStateFactory.For(booking.BookingStatus).EnsureCanCancel();
 
             // Capture state BEFORE changing anything. This is what makes Undo possible.
             TargetBooking = booking;
