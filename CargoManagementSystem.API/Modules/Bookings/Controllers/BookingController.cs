@@ -76,13 +76,15 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         // ── GET BY AWB ────────────────────────────────────────────
 
         [HttpGet("awb/{awbNumber}")]
-        [AllowAnonymous]
+        [Authorize(Roles = "Admin,Manager,Staff")]
         public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetByAWB(string awbNumber)
         {
             var booking = await _service.GetByAWBNumber(awbNumber);
             return Ok(ApiResponse<BookingResponseDto>.Ok(
                 BookingResponseDto.From(booking)));
         }
+
+
 
         // ── GET SUMMARY ───────────────────────────────────────────
 
@@ -168,15 +170,9 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         }
         // ── UPDATE STATUS ─────────────────────────────────────────
 
-        /// <summary>
-        /// PATCH /api/bookings/{id}/status
-        /// Body: { "bookingStatus": "Confirmed" }
-        /// </summary>
         [HttpPatch("{id:int}/status")]
         [Authorize(Roles = "Admin,Manager,Staff")]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> UpdateStatus(
-     int id,
-     [FromBody] UpdateBookingDto dto)
+        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> UpdateStatus(int id,[FromBody] UpdateBookingDto dto)
         {
             var result = await _service.UpdateStatus(id, dto.BookingStatus);
 

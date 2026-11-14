@@ -8,6 +8,6 @@
         InTransit,
         Delivered,
         Cancelled,
-        Expired
+        Expired,
     }
 }

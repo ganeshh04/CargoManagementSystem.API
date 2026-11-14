@@ -7,6 +7,7 @@ using CargoManagementSystem.API.Modules.Bookings.DTOs;
 using CargoManagementSystem.API.Modules.Bookings.Events;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
+using CargoManagementSystem.API.Modules.FlightManagement.States;
 using CargoManagementSystem.API.Modules.Notifications.DTOs;
 using CargoManagementSystem.API.Modules.Notifications.Models;
 using CargoManagementSystem.API.Modules.Notifications.Services;
@@ -215,24 +216,45 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             if (booking == null)
                 return Result<Booking>.Fail($"Booking {id} not found.");
 
-            // Cancelling must go through BookingCommandService (restores capacity + writes undo log)
-            if (newStatus == BookingStatus.Cancelled)
-                return Result<Booking>.Fail(
-                    "Use the cancel endpoint to cancel a booking.");
+            // Moves with side effects (capacity, flight, ULD) have their own owners
+            var owner = newStatus switch
+            {
+                BookingStatus.Cancelled => "Use the cancel endpoint to cancel a booking.",
+                BookingStatus.AssignedToFlight => "Use the assign-flight endpoint to assign a booking to a flight.",
+                BookingStatus.Expired => "Bookings are expired automatically; they cannot be expired manually.",
+                _ => null
+            };
+            if (owner != null)
+                return Result<Booking>.Fail(owner);
 
-            // Business rules now live in the state objects
+            // Everything else must be a legal move in the State table
             var state = BookingStateFactory.For(booking.BookingStatus);
             if (!state.CanMoveTo(newStatus))
                 return Result<Booking>.Fail(
                     $"A booking cannot move from {booking.BookingStatus} to {newStatus}.");
+
+            // AssignedToFlight -> Confirmed is legal in the table but needs the capacity restore
+            if (booking.BookingStatus == BookingStatus.AssignedToFlight
+                && newStatus == BookingStatus.Confirmed)
+                return Result<Booking>.Fail("Use the deallocate endpoint to unassign a booking.");
 
             booking.BookingStatus = newStatus;
 
             try
             {
                 await _repo.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Result<Booking>.Fail(
+                    "This booking was modified by another user. " +
+                    "Please refresh and try again.");
+            }
 
-                if (booking.UserId.HasValue)
+            // The status change is already saved: a failed notification must not fail the request
+            if (booking.UserId.HasValue)
+            {
+                try
                 {
                     await _notificationService.NotifyUser(
                         booking.UserId.Value,
@@ -241,17 +263,14 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                         NotificationType.BookingUpdate,
                         $"/bookings/{booking.Id}");
                 }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning("Failed to send notification: {Error}", ex.Message);
+                }
+            }
 
-                return Result<Booking>.Ok(booking);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Result<Booking>.Fail(
-                    "This booking was modified by another user. " +
-                    "Please refresh and try again.");
-            }
+            return Result<Booking>.Ok(booking);
         }
-
         public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)
         {
             var booking = await _repo.GetByIdAsync(id)
@@ -293,6 +312,8 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
                     var oldFlight = await _context.Flights.FindAsync(booking.FlightId.Value);
                     if (oldFlight != null)
                         oldFlight.RemainingCapacity += booking.Weight;
+
+                    FlightStateFactory.For(flight.Status).EnsureAcceptsBookings();
                 }
 
                 flight.RemainingCapacity -= booking.Weight;
@@ -306,55 +327,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
             await _repo.SaveChangesAsync();
             return booking;
         }
-        //public async Task<Booking> AssignToFlight(int id, AssignFlightDto dto)
-        //{
-        //    var booking = await _repo.GetByIdAsync(id)
-        //        ?? throw new NotFoundException("Booking", id);
-
-        //    //if (booking.BookingStatus == BookingStatus.Cancelled)
-        //    //    throw new BusinessException("Cannot assign a cancelled booking to a flight.");
-        //    if (booking.BookingStatus != BookingStatus.AssignedToFlight)
-        //    {
-        //        var state = BookingStateFactory.For(booking.BookingStatus);
-        //        if (!state.CanMoveTo(BookingStatus.AssignedToFlight))
-        //            throw new BusinessException(
-        //                $"Cannot assign a {booking.BookingStatus} booking to a flight.");
-        //    }
-
-        //    if (booking.BookingStatus == BookingStatus.AssignedToFlight
-        //        && booking.FlightId == dto.FlightId)
-        //        return booking; 
-
-        //    var flight = await _context.Flights
-        //        .FirstOrDefaultAsync(x => x.Id == dto.FlightId)
-        //        ?? throw new NotFoundException("Flight", dto.FlightId);
-
-        //    if (flight.RemainingCapacity < booking.Weight)
-        //        throw new BusinessException(
-        //            $"Insufficient capacity on {flight.FlightNumber}. " +
-        //            $"Available: {flight.RemainingCapacity} kg.");
-
-        //    // If previously on another flight, restore that flight's capacity
-        //    if (booking.FlightId.HasValue && booking.FlightId != dto.FlightId)
-        //    {
-        //        var oldFlight = await _context.Flights
-        //            .FindAsync(booking.FlightId);
-        //        if (oldFlight != null)
-        //            oldFlight.RemainingCapacity += booking.Weight;
-        //    }
-
-        //    booking.FlightId = dto.FlightId;
-        //    booking.ULDId = dto.ULDId;
-        //    booking.BookingStatus = BookingStatus.AssignedToFlight;
-
-        //    flight.RemainingCapacity -= booking.Weight;
-        //    //await Task.Delay(8000);
-
-        //    await _repo.SaveChangesAsync();
-        //    return booking;
-        //}
-
-        // ── CANCEL ────────────────────────────────────────────────
+        
 
         public async Task<string> Cancel(int id)
         {

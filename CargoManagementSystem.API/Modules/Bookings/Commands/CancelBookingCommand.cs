@@ -4,6 +4,7 @@ using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.Bookings.Repository;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.FlightManagement.States;
 
 namespace CargoManagementSystem.API.Modules.Bookings.Commands
 {
@@ -84,9 +85,13 @@ namespace CargoManagementSystem.API.Modules.Bookings.Commands
                     throw new BusinessException(
                         "The original flight no longer exists, so the cancellation cannot be undone.");
 
-                if (flight.Status == FlightStatus.Cancelled ||
-                    flight.Status == FlightStatus.Departed ||
-                    flight.Status == FlightStatus.Arrived)
+                //if (flight.Status == FlightStatus.Cancelled ||
+                //    flight.Status == FlightStatus.Departed ||
+                //    flight.Status == FlightStatus.Arrived)
+                //    throw new BusinessException(
+                //        $"Flight {flight.FlightNumber} is {flight.Status}, " +
+                //        "so the cancellation cannot be undone.");
+                if (!FlightStateFactory.For(flight.Status).AcceptsBookings)
                     throw new BusinessException(
                         $"Flight {flight.FlightNumber} is {flight.Status}, " +
                         "so the cancellation cannot be undone.");

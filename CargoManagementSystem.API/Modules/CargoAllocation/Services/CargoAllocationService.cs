@@ -1,9 +1,11 @@
 ﻿using CargoManagementSystem.API.Common.Exceptions;
 using CargoManagementSystem.API.Data;
 using CargoManagementSystem.API.Modules.Bookings.Models;
+using CargoManagementSystem.API.Modules.Bookings.States;
 using CargoManagementSystem.API.Modules.CargoAllocation.DTOs;
 using CargoManagementSystem.API.Modules.CargoAllocation.Repository;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
+using CargoManagementSystem.API.Modules.FlightManagement.States;
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Modules.CargoAllocation.Services
@@ -44,33 +46,49 @@ namespace CargoManagementSystem.API.Modules.CargoAllocation.Services
 
             // ── Business rules ────────────────────────────────────
 
-            if (booking.BookingStatus == BookingStatus.Cancelled)
-                throw new BusinessException(
-                    $"Cannot allocate cancelled booking {booking.AWBNumber}.");
+            //if (booking.BookingStatus == BookingStatus.Cancelled)
+            //    throw new BusinessException(
+            //        $"Cannot allocate cancelled booking {booking.AWBNumber}.");
 
-            if (booking.BookingStatus == BookingStatus.Delivered)
-                throw new BusinessException(
-                    $"Booking {booking.AWBNumber} is already delivered.");
+            //if (booking.BookingStatus == BookingStatus.Delivered)
+            //    throw new BusinessException(
+            //        $"Booking {booking.AWBNumber} is already delivered.");
 
+            //if (booking.BookingStatus == BookingStatus.AssignedToFlight)
+            //    throw new ConflictException(
+            //        $"Booking {booking.AWBNumber} is already assigned to " +
+            //        $"flight {booking.Flight?.FlightNumber ?? "another flight"}.");
+
+
+            // This endpoint doesn't move bookings between flights: deallocate first
             if (booking.BookingStatus == BookingStatus.AssignedToFlight)
                 throw new ConflictException(
-                    $"Booking {booking.AWBNumber} is already assigned to " +
-                    $"flight {booking.Flight?.FlightNumber ?? "another flight"}.");
+                    $"Booking {booking.AWBNumber} is already assigned to a flight. Deallocate it first.");
+
+            // Everything else must be allowed by the State table
+            // (this blocks Cancelled, Delivered, Expired and InTransit)
+            var state = BookingStateFactory.For(booking.BookingStatus);
+            if (!state.CanMoveTo(BookingStatus.AssignedToFlight))
+                throw new BusinessException(
+                    $"Cannot allocate a {booking.BookingStatus} booking ({booking.AWBNumber}).");
 
             // Flight must be active
-            if (flight.Status == FlightStatus.Departed ||
-                flight.Status == FlightStatus.Arrived ||
-                flight.Status == FlightStatus.Cancelled)
-                throw new BusinessException(
-                    $"Cannot allocate to a {flight.Status} flight.");
+            //if (flight.Status == FlightStatus.Departed ||
+            //    flight.Status == FlightStatus.Arrived ||
+            //    flight.Status == FlightStatus.Cancelled)
+            //    throw new BusinessException(
+            //        $"Cannot allocate to a {flight.Status} flight.");
+            FlightStateFactory.For(flight.Status).EnsureAcceptsBookings();
 
             // ULD must be on same flight
             if (uld.FlightId.HasValue && uld.FlightId != dto.FlightId)
                 throw new BusinessException(
                     $"ULD {uld.ULDNumber} is assigned to a different flight.");
+            // CreateBooking already reserved the weight if the booking was created with this flight
+            var alreadyReservedHere = booking.FlightId == flight.Id;
 
             // Flight capacity check
-            if (booking.Weight > flight.RemainingCapacity)
+            if (!alreadyReservedHere && booking.Weight > flight.RemainingCapacity)
                 throw new BusinessException(
                     $"Flight {flight.FlightNumber} capacity exceeded. " +
                     $"Available: {flight.RemainingCapacity} kg, " +
@@ -106,7 +124,8 @@ namespace CargoManagementSystem.API.Modules.CargoAllocation.Services
             booking.ULDId = uld.Id;
             booking.BookingStatus = BookingStatus.AssignedToFlight;
 
-            flight.RemainingCapacity -= booking.Weight;
+            if (!alreadyReservedHere)
+                flight.RemainingCapacity -= booking.Weight;
             uld.CurrentWeight += booking.Weight;
 
             // Assign ULD to flight if not already

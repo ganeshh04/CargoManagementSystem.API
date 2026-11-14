@@ -4,6 +4,7 @@ using CargoManagementSystem.API.Modules.Bookings.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.DTOs;
 using CargoManagementSystem.API.Modules.FlightManagement.Models;
 using CargoManagementSystem.API.Modules.FlightManagement.Repository;
+using CargoManagementSystem.API.Modules.FlightManagement.States;
 using Microsoft.EntityFrameworkCore;
 
 namespace CargoManagementSystem.API.Modules.FlightManagement.Services
@@ -194,55 +195,15 @@ namespace CargoManagementSystem.API.Modules.FlightManagement.Services
             return flight;
         }
 
-        // ── CANCEL ────────────────────────────────────────────────
-
-        //public async Task<string> Cancel(int id)
-        //{
-        //    var flight = await _repo.GetByIdAsync(id)
-        //        ?? throw new NotFoundException("Flight", id);
-
-        //    if (flight.Status == FlightStatus.Cancelled)
-        //        throw new ConflictException("Flight is already cancelled.");
-
-        //    if (flight.Status == FlightStatus.Arrived)
-        //        throw new BusinessException("Cannot cancel an arrived flight.");
-
-        //    if (flight.Status == FlightStatus.InFlight)
-        //        throw new BusinessException("Cannot cancel a flight that is in the air.");
-
-        //    flight.Status = FlightStatus.Cancelled;
-
-        //    // Restore capacity on all active bookings
-        //    if (flight.Bookings?.Any() == true)
-        //    {
-        //        foreach (var booking in flight.Bookings
-        //            .Where(b => b.BookingStatus != Bookings.Models.BookingStatus.Cancelled))
-        //        {
-        //            booking.BookingStatus = Bookings.Models.BookingStatus.Cancelled;
-        //        }
-
-        //        flight.RemainingCapacity = flight.Aircraft?.CargoCapacity ?? 0;
-        //    }
-
-        //    await _repo.SaveChangesAsync();
-
-        //    _logger.LogInformation("Flight {Number} cancelled", flight.FlightNumber);
-        //    return $"Flight {flight.FlightNumber} cancelled successfully.";
-        //}
-
+        
         public async Task<string> Cancel(int id)
         {
             var flight = await _repo.GetByIdAsync(id)
                 ?? throw new NotFoundException("Flight", id);
 
-            if (flight.Status == FlightStatus.Cancelled)
-                throw new ConflictException("Flight is already cancelled.");
+            
 
-            if (flight.Status == FlightStatus.Arrived)
-                throw new BusinessException("Cannot cancel an arrived flight.");
-
-            if (flight.Status == FlightStatus.InFlight)
-                throw new BusinessException("Cannot cancel a flight that is in the air.");
+            FlightStateFactory.For(flight.Status).EnsureCanCancel();
 
             flight.Status = FlightStatus.Cancelled;
 
