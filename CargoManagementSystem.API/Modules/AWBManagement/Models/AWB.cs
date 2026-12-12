@@ -8,7 +8,7 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Models
     {
         public int Id { get; set; }
 
-        // MAS Airlines prefix: 232
+        // KargIQ Airlines prefix: 232
         [StringLength(20)]
         public string AWBNumber { get; set; } = string.Empty;
 

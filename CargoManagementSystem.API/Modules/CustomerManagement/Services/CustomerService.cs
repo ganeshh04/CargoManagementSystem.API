@@ -214,7 +214,7 @@ namespace CargoManagementSystem.API.Modules.CustomerManagement.Services
 
         private static string GenerateCustomerCode()
         {
-            // MAS Airlines format: MAS-CUS-XXXXX
+            // KargIQ Airlines format: MAS-CUS-XXXXX
             return $"MAS-CUS-{Random.Shared.Next(10000, 99999)}";
         }
     }

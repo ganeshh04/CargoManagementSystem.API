@@ -194,7 +194,7 @@ namespace CargoManagementSystem.API.Modules.InvoiceManagement.Services
 
                     page.Footer().AlignCenter().Text(text =>
                     {
-                        text.Span("MAS Airlines Cargo — ").FontSize(8).FontColor(Colors.Grey.Medium);
+                        text.Span("KargIQ Airlines Cargo — ").FontSize(8).FontColor(Colors.Grey.Medium);
                         text.Span(invoice.InvoiceNumber).Bold().FontSize(8).FontColor("#003087");
                         text.Span(" — Thank you for your business").FontSize(8).FontColor(Colors.Grey.Medium);
                     });

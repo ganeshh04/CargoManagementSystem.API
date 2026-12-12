@@ -23,7 +23,7 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Services
                     {
                         header.Item().Row(row =>
                         {
-                            // MAS Airlines branding
+                            // KargIQ Airlines branding
                             row.RelativeItem().Column(col =>
                             {
                                 col.Item().Text("MALAYSIA AIRLINES BERHAD")
@@ -170,7 +170,7 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Services
                             row.RelativeItem().Column(c =>
                             {
                                 c.Item().BorderBottom(0.5f).PaddingBottom(2);
-                                c.Item().PaddingTop(2).Text("MAS Airlines Authorized Signature")
+                                c.Item().PaddingTop(2).Text("KargIQ Airlines Authorized Signature")
                                     .FontSize(8).FontColor(Colors.Grey.Medium);
                             });
                         });
@@ -178,7 +178,7 @@ namespace CargoManagementSystem.API.Modules.AWBManagement.Services
 
                     page.Footer().AlignCenter().Text(text =>
                     {
-                        text.Span("MAS Airlines Cargo — AWB ").FontSize(8).FontColor(Colors.Grey.Medium);
+                        text.Span("KargIQ Airlines Cargo — AWB ").FontSize(8).FontColor(Colors.Grey.Medium);
                         text.Span(awb.AWBNumber).Bold().FontSize(8).FontColor("#003087");
                         text.Span(" — Generated: ").FontSize(8).FontColor(Colors.Grey.Medium);
                         text.Span(DateTime.UtcNow.ToString("dd MMM yyyy HH:mm UTC"))

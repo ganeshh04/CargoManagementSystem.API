@@ -120,7 +120,7 @@ namespace CargoManagementSystem.API.Modules.AIAssistant.Services
 
             // ── Step 2: build the full prompt ────────────────────────────
             var fullPrompt =
-                "You are a helpful cargo booking assistant for MAS Airlines. " +
+                "You are a helpful cargo booking assistant for KargIQ Airlines. " +
                 "Answer the user's question using ONLY the real-time data provided below. " +
                 "Be concise, friendly, and professional. " +
                 "If the data does not contain enough information to answer, say so honestly. " +

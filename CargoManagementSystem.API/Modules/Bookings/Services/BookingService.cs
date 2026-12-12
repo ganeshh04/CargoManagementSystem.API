@@ -389,7 +389,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Services
 
         private static string GenerateAWBNumber()
         {
-            // MAS Airlines prefix: 232
+            // KargIQ Airlines prefix: 232
             return $"232-{new Random().Next(10000000, 99999999)}";
         }
     }

@@ -56,7 +56,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(int id,[FromHeader(Name = "If-None-Match")] string? ifNoneMatch)
+        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> GetById(int id, [FromHeader(Name = "If-None-Match")] string? ifNoneMatch)
         {
             //var booking = await _service.GetById(id);
             var booking = await _mediator.SendAsync(new GetBookingByIdRequest(id));
@@ -121,7 +121,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         // ── CREATE ────────────────────────────────────────────────
 
-        
+
         [HttpPost]
         [Authorize]
         public async Task<ActionResult<ApiResponse<Booking>>> CreateBooking(
@@ -172,7 +172,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
 
         [HttpPatch("{id:int}/status")]
         [Authorize(Roles = "Admin,Manager,Staff")]
-        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> UpdateStatus(int id,[FromBody] UpdateBookingDto dto)
+        public async Task<ActionResult<ApiResponse<BookingResponseDto>>> UpdateStatus(int id, [FromBody] UpdateBookingDto dto)
         {
             var result = await _service.UpdateStatus(id, dto.BookingStatus);
 
@@ -185,7 +185,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
         }
         // ── ASSIGN TO FLIGHT ──────────────────────────────────────
 
-        
+
         [HttpPatch("{id:int}/assign-flight")]
         [Authorize(Roles = "Admin,Manager")]
         public async Task<ActionResult<ApiResponse<BookingResponseDto>>> AssignFlight(
@@ -198,7 +198,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
                 $"Booking assigned to flight successfully."));
         }
 
-        
+
         [HttpDelete("{id:int}/cancel")]
         [Authorize(Roles = "Admin,Manager,Staff")]
         public async Task<ActionResult<ApiResponse<object>>> Cancel(int id)
@@ -206,7 +206,7 @@ namespace CargoManagementSystem.API.Modules.Bookings.Controllers
             var message = await _mediator.SendAsync(new CancelBookingRequest(id, GetUserId()));
             return Ok(ApiResponse<object>.Ok(null, message));
         }
-       
+
 
         [HttpPost("{id:int}/undo-cancel")]
         [Authorize(Roles = "Admin,Manager")]
