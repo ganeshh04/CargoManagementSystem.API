@@ -261,6 +261,7 @@ builder.Services.AddCors(options =>
             .WithExposedHeaders("ETag");
     });
 
+
 });
 
 
@@ -356,13 +357,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseCors("AllowAngularDev");
+
 app.UseResponseCompression();
 app.UseMiddleware<ResponseTimeMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseHangfireDashboard("/hangfire");
 app.UseHttpsRedirection();
 app.UseMiddleware<VisitorSessionMiddleware>();
-app.UseCors("AllowAngularDev");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
